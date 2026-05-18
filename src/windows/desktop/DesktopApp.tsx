@@ -10,9 +10,11 @@ import { MatchHistory } from '@/pages/MatchHistory';
 import { UnitGuide } from '@/pages/UnitGuide';
 import { SynergyGuide } from '@/pages/SynergyGuide';
 import { ItemsGuide } from '@/pages/ItemsGuide';
+import { CompsPage } from '@/pages/CompsPage';
 import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
+import { TokenReference } from '@/pages/TokenReference';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
@@ -55,6 +57,16 @@ const NAV_TABS = [
         <rect x="14" y="3" width="7" height="7" rx="1" />
         <rect x="14" y="14" width="7" height="7" rx="1" />
         <rect x="3" y="14" width="7" height="7" rx="1" />
+      </svg>
+    ),
+  },
+  {
+    id: 'tokens',
+    label: 'Tokens',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+        <path d="M12 2l4 8h-8l4-8z" />
+        <circle cx="12" cy="14" r="4" />
       </svg>
     ),
   },
@@ -800,15 +812,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
           {activePage === 'in-game' ? (
             <InGamePage />
           ) : activePage === 'comps' ? (
-            <ItemsGuide
-              query={itemQuery}
-              setQuery={setItemQuery}
-              tagFilter={itemTagFilter}
-              setTagFilter={setItemTagFilter}
-              tierFilter={itemTierFilter}
-              setTierFilter={setItemTierFilter}
-              onItemSelect={(itemName) => console.log('Selected item (comp):', itemName)}
-            />
+            <CompsPage compTierFilter={compTierFilter} setCompTierFilter={setCompTierFilter} />
           ) : activePage === 'items' ? (
             <ItemsGuide
               query={itemQuery}
@@ -865,6 +869,8 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
               godFilter={godBoonGodFilter}
               setGodFilter={setGodBoonGodFilter}
             />
+          ) : activePage === 'tokens' ? (
+            <TokenReference />
           ) : activePage === 'settings' ? (
             <Settings />
           ) : (
