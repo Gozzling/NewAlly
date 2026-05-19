@@ -27,6 +27,8 @@ export function QuickTips() {
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={`text-[11px] font-body leading-tight text-ally-muted min-h-[42px] flex items-center transition-opacity duration-200 ease-out ${fadeState === 'in' ? 'opacity-100' : 'opacity-0'}`}
     >
       {TIPS[currentTip]}
