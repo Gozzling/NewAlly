@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect, memo } from 'react'
 import {
   BookOpen,
   Coins,
@@ -75,9 +75,9 @@ const btnBase = {
 }
 
 /* ─── Unit pill ─── */
-function UnitPill({ name, traits, cost, placed, onClick }: {
+const UnitPill = memo(({ name, traits, cost, placed, onClick }: {
   name: string; traits: string[]; cost: number; placed: boolean; onClick: () => void;
-}) {
+}) => {
   return (
     <button
       onClick={onClick}
@@ -104,13 +104,92 @@ function UnitPill({ name, traits, cost, placed, onClick }: {
       <span style={{ color: C.muted, fontSize: 8, marginTop: 2, lineHeight: 1.2, opacity: 0.7 }}>{traits.slice(0, 2).join(' · ')}</span>
     </button>
   )
-}
+})
+
+/* ─── Hex glyph ─── */
+const HexGlyph = memo(({
+  pos, idx, unit, uData, boardName, isSrc, isOver, showNames
+}: {
+  pos: HexPos; idx: number; unit: string | null; uData: Unit | null
+  boardName: 'player' | 'enemy'; isSrc: boolean; isOver: boolean; showNames: boolean;
+}) => {
+  const costCol = uData ? C.cost[uData.cost] : C.accent
+
+  const fillBase = boardName === 'enemy' ? '#160808' : C.hexEmpty
+  const fillOcc  = boardName === 'enemy' ? '#200c0c' : C.hexHover
+  const strokeBase = boardName === 'enemy' ? '#3a1515' : C.border
+
+  const fill = unit ? fillOcc : fillBase
+  const strokeCol = isSrc ? costCol : isOver ? C.accent : (unit ? costCol : strokeBase)
+  const strokeW = isSrc || isOver ? 2 : (unit ? 1.5 : 1)
+
+  return (
+    <>
+      {unit && !isSrc && (
+        <polygon
+          points={hexPts(pos.cx, pos.cy)}
+          fill="none" stroke={costCol} strokeWidth={8} opacity={0.08}
+          style={{ filter: 'blur(6px)' }}
+        />
+      )}
+      <polygon
+        points={hexPts(pos.cx, pos.cy)}
+        fill={isSrc ? '#282828' : fill}
+        stroke={strokeCol}
+        strokeWidth={strokeW}
+        style={{ transition: 'fill 0.1s, stroke 0.1s' }}
+      />
+      {showNames && unit && uData && (
+        <>
+          <title>{unit}</title>
+          {(() => {
+            const iconSize = R * 1.8
+            const iconX = pos.cx - iconSize / 2
+            const iconY = pos.cy - iconSize / 2
+            return (
+              <image
+                href={unitIconUrl(unit)}
+                x={iconX}
+                y={iconY}
+                width={iconSize}
+                height={iconSize}
+                clipPath={`url(#hex-clip-${idx})`}
+                preserveAspectRatio="xMidYMid slice"
+              />
+            )
+          })()}
+        </>
+      )}
+    </>
+  )
+})
 
 /* ═══════════════════════════════════════════════════════════════
    TeamBuilder
 ═══════════════════════════════════════════════════════════════ */
 export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp; onNavigate?: (page: string, id?: string) => void }) {
   const { champions: rosterUnits, traits: rosterTraits } = useTFTGameData()
+
+  const rosterMap = useMemo(() => {
+    const m = new Map<string, Unit>();
+    rosterUnits.forEach(u => m.set(u.name, u));
+    return m;
+  }, [rosterUnits]);
+
+  const rosterTraitsMap = useMemo(() => {
+    const m = new Map<string, typeof rosterTraits[number]>();
+    rosterTraits.forEach(t => m.set(t.name, t));
+    return m;
+  }, [rosterTraits]);
+
+  const unitsByCost = useMemo(() => {
+    const groups: Record<number, Unit[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+    rosterUnits.forEach(u => {
+      if (groups[u.cost]) groups[u.cost].push(u);
+    });
+    return groups;
+  }, [rosterUnits]);
+
   const savedComps      = useAppStore(s => s.savedComps)
   const addSavedComp    = useAppStore(s => s.addSavedComp)
   const removeSavedComp = useAppStore(s => s.removeSavedComp)
@@ -312,20 +391,20 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
 
   const unitMap = useMemo(() => {
     const m = new Map<string, Unit>()
-    allUnits.forEach(n => { const u = rosterUnits.find(x => x.name === n); if (u) m.set(n, u) })
+    allUnits.forEach(n => { const u = rosterMap.get(n); if (u) m.set(n, u) })
     return m
-  }, [allUnits, rosterUnits])
+  }, [allUnits, rosterMap])
 
   const traits = useMemo(() => {
     const c: Record<string, number> = {}
     allUnits.forEach(n => unitMap.get(n)?.traits.forEach(t => { c[t] = (c[t] || 0) + 1 }))
     return Object.entries(c).map(([name, count]) => {
-      const syn = rosterTraits.find(s => s.name === name)
+      const syn = rosterTraitsMap.get(name)
       const active = !!syn?.thresholds.filter(t => count >= t.count).pop()
       const next   = syn?.thresholds.find(t => count < t.count)
       return { name, count, active, next, effect: syn && count > 0 ? syn.thresholds.filter(t => count >= t.count).pop()?.effect : '' }
     }).sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0))
-  }, [allUnits, unitMap, rosterTraits])
+  }, [allUnits, unitMap, rosterTraitsMap])
 
   const pBoardUnits = pUnits.length
   const pBoardCost  = pUnits.reduce((s, n) => s + (unitMap.get(n)?.cost || 0), 0)
@@ -406,6 +485,8 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
 
   /* ─── Save / Load / Delete / Share ─── */
   const targetBoard = unitPanelBoard === 'player' ? pBoard : eBoard
+  const targetBoardSet = useMemo(() => new Set(targetBoard.filter(Boolean)), [targetBoard])
+
   const handleUnitClick = (name: string) => {
     const existingIdx = targetBoard.indexOf(name)
     let nb: (string | null)[]
@@ -450,65 +531,6 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
     setTimeout(() => setShareToast(false), 2000)
   }
 
-  /* ─── Hex glyph ─── */
-  const HexGlyph = ({
-    pos, unit, uData, boardName,
-  }: {
-    pos: HexPos; unit: string | null; uData: Unit | null
-    boardName: 'player' | 'enemy'
-  }) => {
-    const isSrc  = dragItem?.board === boardName && dragItem?.idx === HEX_POSITIONS.indexOf(pos)
-    const isOver = dragTarget?.board === boardName && dragTarget?.idx === HEX_POSITIONS.indexOf(pos)
-    const costCol = uData ? C.cost[uData.cost] : C.accent
-
-    const fillBase = boardName === 'enemy' ? '#160808' : C.hexEmpty
-    const fillOcc  = boardName === 'enemy' ? '#200c0c' : C.hexHover
-    const strokeBase = boardName === 'enemy' ? '#3a1515' : C.border
-
-    const fill = unit ? fillOcc : fillBase
-    const strokeCol = isSrc ? costCol : isOver ? C.accent : (unit ? costCol : strokeBase)
-    const strokeW = isSrc || isOver ? 2 : (unit ? 1.5 : 1)
-
-    return (
-      <>
-        {unit && !isSrc && (
-          <polygon
-            points={hexPts(pos.cx, pos.cy)}
-            fill="none" stroke={costCol} strokeWidth={8} opacity={0.08}
-            style={{ filter: 'blur(6px)' }}
-          />
-        )}
-        <polygon
-          points={hexPts(pos.cx, pos.cy)}
-          fill={isSrc ? '#282828' : fill}
-          stroke={strokeCol}
-          strokeWidth={strokeW}
-          style={{ transition: 'fill 0.1s, stroke 0.1s' }}
-        />
-        {showNames && unit && uData && (
-          <>
-            <title>{unit}</title>
-            {(() => {
-              const iconSize = R * 1.8
-              const iconX = pos.cx - iconSize / 2
-              const iconY = pos.cy - iconSize / 2
-              return (
-                <image
-                  href={unitIconUrl(unit)}
-                  x={iconX}
-                  y={iconY}
-                  width={iconSize}
-                  height={iconSize}
-                  clipPath={`url(#hex-clip-${HEX_POSITIONS.indexOf(pos)})`}
-                  preserveAspectRatio="xMidYMid slice"
-                />
-              )
-            })()}
-          </>
-        )}
-      </>
-    )
-  }
 
   /* ─── Board renderer ─── */
   const renderBoard = (boardArr: (string | null)[], isEnemy: boolean) => {
@@ -556,8 +578,9 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
 
           {HEX_POSITIONS.map((pos, idx) => {
             const unit  = boardArr[idx]
-            const uData = unit ? rosterUnits.find(x => x.name === unit) ?? null : null
+            const uData = unit ? rosterMap.get(unit) ?? null : null
             const isSrc  = dragItem?.board === bName && dragItem?.idx === idx
+            const isOver = dragTarget?.board === bName && dragTarget?.idx === idx
 
             return (
               <g
@@ -568,7 +591,16 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
                   opacity: isSrc ? 0.45 : 1,
                 }}
               >
-                <HexGlyph pos={pos} unit={unit} uData={uData} boardName={bName} />
+                <HexGlyph
+                  pos={pos}
+                  idx={idx}
+                  unit={unit}
+                  uData={uData}
+                  boardName={bName}
+                  isSrc={isSrc}
+                  isOver={isOver}
+                  showNames={showNames}
+                />
                 {/* Transparent click overlay - captures all clicks */}
                 <polygon
                   points={hexPts(pos.cx, pos.cy)}
@@ -725,8 +757,8 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
           )}
           <div className="tb-unit-panel-scroll" style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 220, overflowY: 'auto' }}>
             {[5, 4, 3, 2, 1].map(cost => {
-              const costUnits = rosterUnits.filter(u => u.cost === cost)
-              if (costUnits.length === 0) return null
+              const costUnits = unitsByCost[cost]
+              if (!costUnits || costUnits.length === 0) return null
               return (
                 <div key={cost}>
                   <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.cost[cost], marginBottom: 5 }}>
@@ -735,7 +767,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {costUnits.map(u => (
                       <UnitPill key={u.id} name={u.name} traits={u.traits} cost={u.cost}
-                        placed={targetBoard.includes(u.name)} onClick={() => handleUnitClick(u.name)} />
+                        placed={targetBoardSet.has(u.name)} onClick={() => handleUnitClick(u.name)} />
                     ))}
                   </div>
                 </div>
