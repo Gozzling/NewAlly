@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-19 - Defensive Proxy Error Handling and Security Headers
+**Vulnerability:** Information leakage through verbose error messages from upstream Riot API and missing security headers on proxy responses.
+**Learning:** For serverless proxy functions, capturing and logging the first few hundred characters of a non-OK response from the upstream API provides debugging context ("hints") without exposing sensitive internal details or API keys to the client. Combining this with restrictive CSP and standard security headers (nosniff, DENY) provides robust defense-in-depth for JSON endpoints.
+**Prevention:** Always use generic error messages for client responses while logging detailed upstream errors internally. Enforce restrictive security headers on all API responses even if they are non-HTML.
