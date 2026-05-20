@@ -488,11 +488,7 @@ export const useAppStore = create<AppState>(
     loadGameData: async () => {
       const state = useAppStore.getState();
       const { setGameDataLoading, setGameData } = state;
-      const empty =
-        state.gameData.champions.length === 0 &&
-        state.gameData.traits.length === 0 &&
-        state.gameData.items.length === 0 &&
-        state.gameData.augments.length === 0;
+      const empty = state.gameData.champions.length === 0;
 
       if (empty) {
         setGameData(getFallbackSetData(), "bundled");
