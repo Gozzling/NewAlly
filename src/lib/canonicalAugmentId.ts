@@ -5,7 +5,7 @@ const ROMAN_TIER: Record<string, string> = {
 }
 
 /** PascalCase / snake fragment → lowercase snake segments */
-function toSnakeSegments(value: string): string {
+function toSnakeSegments(value: string): string[] {
   return value
     .replace(/_combo$/i, '')
     .replace(/_/g, ' ')
