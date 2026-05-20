@@ -4,7 +4,6 @@ import { subscribeToStateSnapshots } from '@/services/ipcService';
 import { fetchPlayerCard, getActiveGame, getServerStatus } from '@/services/riotApiClient';
 import { DesktopRightRail } from '@/components/shell/DesktopRightRail';
 import { TeamBuilder } from '@/pages/TeamBuilder';
-import { CompCard } from '@/components/CompCard';
 
 import { MatchHistory } from '@/pages/MatchHistory';
 import { UnitGuide } from '@/pages/UnitGuide';
@@ -22,8 +21,6 @@ import { useTFTGameData } from '@/hooks/useTFTData';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
 import type { SearchSuggestion } from '@/utils/searchSuggestions';
-
-import { META_COMPS } from '@/data/metaComps';
 
 function getCurrentWindowId(): Promise<string> {
   return new Promise((resolve) => {
@@ -513,12 +510,6 @@ export function DesktopApp() {
   // God Boons Guide filters
   const [godBoonQuery, setGodBoonQuery] = useState('');
   const [godBoonGodFilter, setGodBoonGodFilter] = useState('all');
-  const sortedMetaComps = useMemo(() => {
-    return META_COMPS.map((comp, index) => {
-      const tier = index < 2 ? 'S' : index < 6 ? 'A' : index < 8 ? 'B' : index < 9 ? 'C' : 'D';
-      return { comp, tier }; // end of map
-    });
-  }, []);
 
   // Comp filters state
   const [compTierFilter, setCompTierFilter] = useState('All');

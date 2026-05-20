@@ -17,12 +17,7 @@ export type {
 } from '@/types/tftStaticData'
 
 function resolveRuntimeSet(gameData: ReturnType<typeof useAppStore.getState>['gameData']): TFTSetData {
-  if (
-    gameData.champions.length > 0 ||
-    gameData.traits.length > 0 ||
-    gameData.items.length > 0 ||
-    gameData.augments.length > 0
-  ) {
+  if (gameData.champions.length > 0) {
     return {
       setNumber: gameData.setNumber,
       champions: gameData.champions,

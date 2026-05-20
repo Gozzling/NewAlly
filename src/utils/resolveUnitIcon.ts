@@ -17,6 +17,8 @@ const seedByApiName = new Map(
     .map((c) => [c.apiName, c] as const),
 )
 
+type UnitIconInput = Pick<Unit, 'name' | 'apiName' | 'id'> & { iconUrl?: string | null }
+
 function seedIconForUnit(unit: Pick<Unit, 'name' | 'apiName' | 'id'>): string | undefined {
   if (unit.apiName) {
     const hit = seedByApiName.get(unit.apiName)
@@ -37,7 +39,7 @@ function iconUrlFromApiName(apiName: string): string | undefined {
 
 /** Best portrait URL for a roster unit (CDN png → seed → HUD heuristic → local / Data Dragon). */
 export function resolveUnitIconUrl(
-  unit: Pick<Unit, 'name' | 'apiName' | 'iconUrl' | 'id'>,
+  unit: UnitIconInput,
 ): string {
   const direct = normalizeCdragonPath(unit.iconUrl)
   if (direct) return direct
@@ -57,9 +59,9 @@ export function filterPlayableChampions<T extends Unit>(champions: T[]): T[] {
   return champions.filter((c) => isPlayableRosterUnit(c.apiName ?? c.id, c.name))
 }
 
-export function enrichChampionIcons<T extends Unit>(champions: T[]): T[] {
+export function enrichChampionIcons<T extends Unit>(champions: T[]): Array<T & { iconUrl: string }> {
   return filterPlayableChampions(champions).map((c) => {
     const iconUrl = resolveUnitIconUrl(c)
-    return iconUrl === c.iconUrl ? c : { ...c, iconUrl }
+    return { ...c, iconUrl }
   })
 }

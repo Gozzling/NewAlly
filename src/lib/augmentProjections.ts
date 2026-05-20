@@ -87,11 +87,12 @@ export function fromStoreAugment(aug: Augment): GuideAugment {
 
 export function toGuideAugment(aug: CanonicalAugment): GuideAugment {
   return project(aug, 'guide', () => {
+  const apiName = aug.apiName ?? aug.canonicalId
   const description = aug.formattedDescription ?? aug.rawDescription ?? aug.name
   return {
-    id: aug.apiName,
+    id: apiName,
     canonicalId: aug.canonicalId,
-    apiName: aug.apiName,
+    apiName,
     name: aug.name,
     tier: aug.tier ?? 'gold',
     description,
@@ -118,18 +119,20 @@ export function toOverlayAugment(aug: CanonicalAugment): OverlayAugment {
 }
 
 export function toSearchAugment(aug: CanonicalAugment): SearchAugment {
+  const apiName = aug.apiName ?? aug.canonicalId
   return project(aug, 'search', () => ({
     canonicalId: aug.canonicalId,
-    apiName: aug.apiName,
+    apiName,
     label: aug.name,
     tier: aug.tier,
   }))
 }
 
 export function toAnalyticsAugment(aug: CanonicalAugment): AnalyticsAugment {
+  const apiName = aug.apiName ?? aug.canonicalId
   return project(aug, 'analytics', () => ({
     canonicalId: aug.canonicalId,
-    apiName: aug.apiName,
+    apiName,
     name: aug.name,
     tier: aug.tier,
     version: augmentVersion(aug),

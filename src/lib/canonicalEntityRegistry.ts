@@ -4,7 +4,12 @@ import {
   resetEntityTelemetryDedupe,
   trackUnresolvedEntity,
 } from '@/lib/canonicalEntityTelemetry'
-import { getPatchCatalog, registerPatchCatalog, resetPatchCatalogStore } from '@/lib/canonicalPatchCatalogStore'
+import {
+  getPatchCatalog,
+  listPatchCatalogs,
+  registerPatchCatalog,
+  resetPatchCatalogStore,
+} from '@/lib/canonicalPatchCatalogStore'
 import type {
   CanonicalEntity,
   CanonicalEntityType,
@@ -150,7 +155,7 @@ export function registerEntityResolver<T extends CanonicalEntity>(
   type: CanonicalEntityType,
   resolver: EntityResolver<T>,
 ): void {
-  customResolvers.set(type, resolver as EntityResolver)
+  customResolvers.set(type, resolver as unknown as EntityResolver)
 }
 
 export function resolveEntity<T extends CanonicalEntity = CanonicalEntity>(

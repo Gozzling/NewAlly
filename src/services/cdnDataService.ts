@@ -27,8 +27,9 @@ const CD_DRAGON_TFT_BASE = "https://raw.communitydragon.org/latest/cdragon/tft"
 const DB_NAME = "tft-ally-cache"
 const STORE_NAME = "set-data"
 const CACHE_DURATION_MS = 60 * 60 * 1000
-/** Set payload cache (1h TTL). Bump when CDN mapping or icon URL logic changes. */
-const CACHE_KEY = "cdn-unified-v6"
+/** Set payload cache (1h TTL). Bump when CDN mapping, icon URL logic, or set scoping changes. */
+const EXPECTED_SET_VERSION = `set${CURRENT_TFT_SET_NUMBER}`
+const CACHE_KEY = `cdn-unified-v7-${EXPECTED_SET_VERSION}`
 
 export type Item = ItemGuideEntry
 
@@ -270,7 +271,7 @@ function humanizeAugmentApiName(api: string): string {
 
 function pickSetBlock(raw: CDragonBundle, setNumber: number): CDragonSetBlock | undefined {
   const blocks = Array.isArray(raw.setData) ? raw.setData : []
-  return blocks.find((b) => b.number === setNumber) ?? blocks[blocks.length - 1]
+  return blocks.find((b) => b.number === setNumber)
 }
 
 function buildItemsByApi(rows: CDragonItemRow[] | undefined): Map<string, CDragonItemRow> {
@@ -507,13 +508,16 @@ export async function fetchLatest(): Promise<TFTSetData> {
   const itemsByApi = buildItemsByApi(raw.items)
   const setItemApis = normalizeStringList(setBlock.items)
 
-  return {
+  const data = {
     setNumber: setBlock.number ?? setNumber,
     champions: enrichChampionIcons(transformChampions(setBlock)),
     traits: transformTraits(setBlock),
     items: transformItems(setItemApis, itemsByApi),
     augments: transformSetAugmentsFromCdn(setBlock, itemsByApi),
   }
+
+  assertUsableSetData(data)
+  return data
 }
 
 /** @deprecated Use {@link fetchLatest}. */
@@ -527,6 +531,25 @@ function cacheMissingUnitIcons(data: TFTSetData): boolean {
   if (data.champions.length === 0) return true
   const missing = data.champions.filter((c) => !c.iconUrl?.trim()).length
   return missing > data.champions.length * 0.1
+}
+
+function assertUsableSetData(data: TFTSetData): void {
+  if (data.setNumber !== CURRENT_TFT_SET_NUMBER) {
+    throw new Error(`CDN: expected set ${CURRENT_TFT_SET_NUMBER}, got set ${data.setNumber}`)
+  }
+  if (data.champions.length === 0) {
+    throw new Error(`CDN: set ${data.setNumber} has no playable champions`)
+  }
+}
+
+function isUsableCachedSetData(cached: CachedSetData): boolean {
+  if (cached.setVersion !== EXPECTED_SET_VERSION) return false
+  try {
+    assertUsableSetData(cached.data)
+    return !cacheMissingUnitIcons(cached.data)
+  } catch {
+    return false
+  }
 }
 
 function openDB(): Promise<IDBDatabase> {
@@ -549,6 +572,7 @@ const LEGACY_CACHE_KEYS = [
   "cdn-unified-v3",
   "cdn-unified-v4",
   "cdn-unified-v5",
+  "cdn-unified-v6",
 ]
 
 /** Remove pre-v2 IndexedDB entries that may contain broken `.tex` icon URLs. */
@@ -619,7 +643,7 @@ export const BUNDLED_SET_DATA: TFTSetData = getFallbackSetData()
 export async function getSetData(): Promise<{ data: TFTSetData; source: "cdn" | "bundled" }> {
   try {
     const cached = await getCachedSetData()
-    if (cached && !isStale(cached) && !cacheMissingUnitIcons(cached.data)) {
+    if (cached && !isStale(cached) && isUsableCachedSetData(cached)) {
       return {
         data: {
           ...cached.data,

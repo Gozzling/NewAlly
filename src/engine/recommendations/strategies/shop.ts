@@ -194,7 +194,11 @@ function mapShop(
   };
 }
 
-export function shopRecommendations(input: RecommendationEngineInput, nowMs = Date.now()): AllyRecommendation[] {
+export function shopRecommendations(
+  input: RecommendationEngineInput,
+  nowMs = Date.now(),
+  contextData?: { champions?: typeof UNITS; traits?: typeof SYNERGIES },
+): AllyRecommendation[] {
   const { signals, matchHistory } = input;
   if (!signals.inGame) return [];
 

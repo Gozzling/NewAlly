@@ -131,12 +131,7 @@ function itemToStatic(item: ItemGuideEntry): TFTStaticItem {
 }
 
 function hasRuntimeRows(gameData: GameDataState): boolean {
-  return (
-    (gameData.champions?.length ?? 0) > 0 ||
-    (gameData.traits?.length ?? 0) > 0 ||
-    (gameData.items?.length ?? 0) > 0 ||
-    (gameData.augments?.length ?? 0) > 0
-  )
+  return (gameData.champions?.length ?? 0) > 0
 }
 
 function buildCatalog(

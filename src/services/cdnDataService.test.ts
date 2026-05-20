@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { transformAugments, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { CURRENT_TFT_SET_NUMBER } from '@/meta/tftCurrentSet'
+import { fetchLatest, transformAugments, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
 import { formatTftText } from '@/utils/formatTftText'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('transformSetAugmentsFromCdn', () => {
   function row(
@@ -112,6 +117,52 @@ describe('transformAugments', () => {
     const out = transformAugments(['TFT17_Augment_Test'], items)
     expect(out).toHaveLength(1)
     expect(out[0].apiName).toBe('TFT17_Augment_Test')
+  })
+})
+
+describe('fetchLatest', () => {
+  function stubCdragonBundle(bundle: unknown) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => bundle,
+      })),
+    )
+  }
+
+  it('rejects CDN bundles without the current set block', async () => {
+    stubCdragonBundle({
+      items: [],
+      setData: [
+        {
+          number: CURRENT_TFT_SET_NUMBER - 1,
+          champions: [],
+          traits: [],
+          items: [],
+          augments: [],
+        },
+      ],
+    })
+
+    await expect(fetchLatest()).rejects.toThrow(/no setData block/)
+  })
+
+  it('rejects current-set CDN payloads that contain no playable champions', async () => {
+    stubCdragonBundle({
+      items: [],
+      setData: [
+        {
+          number: CURRENT_TFT_SET_NUMBER,
+          champions: [],
+          traits: [{ name: 'Test Trait', effects: [{ minUnits: 2 }] }],
+          items: [],
+          augments: [],
+        },
+      ],
+    })
+
+    await expect(fetchLatest()).rejects.toThrow(/no playable champions/)
   })
 })
 
