@@ -22,8 +22,6 @@ import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
 import type { SearchSuggestion } from '@/utils/searchSuggestions';
 
-import { META_COMPS } from '@/data/metaComps';
-
 function getCurrentWindowId(): Promise<string> {
   return new Promise((resolve) => {
     overwolf.windows.getCurrentWindow((r: any) => {
