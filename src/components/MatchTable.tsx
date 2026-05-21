@@ -66,7 +66,6 @@ export function MatchTable({ matches }: MatchTableProps) {
                     <span key={a} className="px-1.5 py-0.5 bg-ally-card border border-[#2a2a2a] rounded text-[11px] text-neutral-300">
                       {resolveAugmentDisplayName(a)}
                     </span>
-                    </span>
                   ))}
                 </div>
               </div>
