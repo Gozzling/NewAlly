@@ -67,6 +67,6 @@ export function filterPlayableChampions<T extends Unit>(champions: T[]): T[] {
 export function enrichChampionIcons<T extends Unit>(champions: T[]): Array<T & { iconUrl: string }> {
   return filterPlayableChampions(champions).map((c) => {
     const iconUrl = resolveUnitIconUrl(c)
-    return iconUrl === c.iconUrl ? c : { ...c, iconUrl }
+    return { ...c, iconUrl }
   })
 }
