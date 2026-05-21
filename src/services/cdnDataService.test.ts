@@ -1,6 +1,26 @@
-import { describe, it, expect } from 'vitest'
-import { transformAugments, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import {
+  getSetData,
+  transformAugments,
+  transformSetAugmentsFromCdn,
+} from '@/services/cdnDataService'
+import { CURRENT_TFT_SET_NUMBER } from '@/meta/tftCurrentSet'
 import { formatTftText } from '@/utils/formatTftText'
+
+function mockCdragonFetch(payload: unknown) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => payload,
+    }),
+  )
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('transformSetAugmentsFromCdn', () => {
   function row(
@@ -112,6 +132,65 @@ describe('transformAugments', () => {
     const out = transformAugments(['TFT17_Augment_Test'], items)
     expect(out).toHaveLength(1)
     expect(out[0].apiName).toBe('TFT17_Augment_Test')
+  })
+})
+
+describe('getSetData', () => {
+  it('falls back to bundled data when the CDN payload is missing champions', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockCdragonFetch({
+      items: [
+        {
+          apiName: 'TFT17_Item_Test',
+          name: 'Test Item',
+          desc: 'Test item.',
+          icon: 'ASSETS/Maps/TFT/Icons/Items/Standard/TestItem.TFT_Set17.tex',
+        },
+        {
+          apiName: 'TFT17_Augment_Test',
+          name: 'Test Augment',
+          desc: 'Test augment.',
+          icon: 'ASSETS/Maps/TFT/Icons/Augments/Hexcore/TestAugment_II.TFT_Set17.tex',
+        },
+      ],
+      setData: [
+        {
+          number: CURRENT_TFT_SET_NUMBER,
+          champions: [],
+          traits: [{ name: 'Test Trait', effects: [{ minUnits: 1, variables: {} }] }],
+          items: ['TFT17_Item_Test'],
+          augments: ['TFT17_Augment_Test'],
+        },
+      ],
+    })
+
+    const result = await getSetData()
+
+    expect(result.source).toBe('bundled')
+    expect(result.data.champions.length).toBeGreaterThan(0)
+    expect(result.data.augments.length).toBeGreaterThan(0)
+  })
+
+  it('falls back to bundled data instead of hydrating a different set block', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockCdragonFetch({
+      items: [],
+      setData: [
+        {
+          number: CURRENT_TFT_SET_NUMBER - 1,
+          champions: [],
+          traits: [],
+          items: [],
+          augments: [],
+        },
+      ],
+    })
+
+    const result = await getSetData()
+
+    expect(result.source).toBe('bundled')
+    expect(result.data.setNumber).toBe(CURRENT_TFT_SET_NUMBER)
+    expect(result.data.champions.length).toBeGreaterThan(0)
   })
 })
 

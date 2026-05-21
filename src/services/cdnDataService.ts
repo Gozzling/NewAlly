@@ -270,7 +270,7 @@ function humanizeAugmentApiName(api: string): string {
 
 function pickSetBlock(raw: CDragonBundle, setNumber: number): CDragonSetBlock | undefined {
   const blocks = Array.isArray(raw.setData) ? raw.setData : []
-  return blocks.find((b) => b.number === setNumber) ?? blocks[blocks.length - 1]
+  return blocks.find((b) => b.number === setNumber)
 }
 
 function buildItemsByApi(rows: CDragonItemRow[] | undefined): Map<string, CDragonItemRow> {
@@ -529,6 +529,21 @@ function cacheMissingUnitIcons(data: TFTSetData): boolean {
   return missing > data.champions.length * 0.1
 }
 
+function assertUsableSetData(data: TFTSetData): void {
+  const emptySections = [
+    ["champions", data.champions],
+    ["traits", data.traits],
+    ["items", data.items],
+    ["augments", data.augments],
+  ]
+    .filter(([, entries]) => entries.length === 0)
+    .map(([section]) => section)
+
+  if (emptySections.length > 0) {
+    throw new Error(`CDN set data missing required sections: ${emptySections.join(", ")}`)
+  }
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1)
@@ -620,6 +635,7 @@ export async function getSetData(): Promise<{ data: TFTSetData; source: "cdn" | 
   try {
     const cached = await getCachedSetData()
     if (cached && !isStale(cached) && !cacheMissingUnitIcons(cached.data)) {
+      assertUsableSetData(cached.data)
       return {
         data: {
           ...cached.data,
@@ -634,6 +650,7 @@ export async function getSetData(): Promise<{ data: TFTSetData; source: "cdn" | 
 
   try {
     const fresh = await fetchLatest()
+    assertUsableSetData(fresh)
     try {
       await cacheSetData(fresh)
     } catch {
