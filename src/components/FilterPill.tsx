@@ -27,6 +27,7 @@ export const FilterPill = memo(function FilterPill({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className={[
         'rounded-md font-display transition-all duration-150',
         caseCls,
