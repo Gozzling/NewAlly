@@ -1,7 +1,7 @@
 import { CURRENT_TFT_SET_NUMBER } from "@/meta/tftCurrentSet"
 import { unitIconSlug } from "@/utils/unitDisplay"
 import { encodePublicIconFilename } from "@/utils/publicAssetUrl"
-import { CD_GAME_BASE, normalizeCdragonPath } from "@/utils/tftAssetPath"
+import { CD_GAME_BASE } from "@/utils/tftAssetPath"
 
 export { normalizeCdragonPath, cdGameAssetUrl } from "@/utils/tftAssetPath"
 

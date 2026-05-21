@@ -31,6 +31,14 @@ function mockRow(id: string, name: string, confidence: number): EntityRecommenda
     entity,
     score: confidence,
     calibratedConfidence: confidence,
+    factors: {
+      base: 0.5,
+      sampleSize: 50,
+      patchStability: 1,
+      winRateDelta: 0.5,
+      derivedPenalty: 0,
+      feedbackAdjustment: 0,
+    },
     intent: 'tempo',
     explanation: {
       entityId: id,

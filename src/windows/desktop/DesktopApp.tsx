@@ -4,7 +4,6 @@ import { subscribeToStateSnapshots } from '@/services/ipcService';
 import { fetchPlayerCard, getActiveGame, getServerStatus } from '@/services/riotApiClient';
 import { DesktopRightRail } from '@/components/shell/DesktopRightRail';
 import { TeamBuilder } from '@/pages/TeamBuilder';
-import { CompCard } from '@/components/CompCard';
 
 import { MatchHistory } from '@/pages/MatchHistory';
 import { UnitGuide } from '@/pages/UnitGuide';
@@ -513,13 +512,6 @@ export function DesktopApp() {
   // God Boons Guide filters
   const [godBoonQuery, setGodBoonQuery] = useState('');
   const [godBoonGodFilter, setGodBoonGodFilter] = useState('all');
-  const sortedMetaComps = useMemo(() => {
-    return META_COMPS.map((comp, index) => {
-      const tier = index < 2 ? 'S' : index < 6 ? 'A' : index < 8 ? 'B' : index < 9 ? 'C' : 'D';
-      return { comp, tier }; // end of map
-    });
-  }, []);
-
   // Comp filters state
   const [compTierFilter, setCompTierFilter] = useState('All');
 
