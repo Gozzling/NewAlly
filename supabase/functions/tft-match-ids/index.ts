@@ -4,6 +4,7 @@ import {
   errorResponse,
   validatePuuid,
   validateRegion,
+  validateCount,
 } from "../_shared/riot.ts";
 
 // GET /tft/match/v1/matches/by-puuid/{puuid}/ids
@@ -23,7 +24,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const puuid = String(body.puuid ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
-    const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
+    const count = validateCount(body.count ?? 20);
 
     validatePuuid(puuid);
 

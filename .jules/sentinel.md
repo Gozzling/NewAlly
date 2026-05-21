@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-14 - Defense-in-Depth for JSON APIs via Security Headers
+**Vulnerability:** Edge Functions lacked security headers, leaving them potentially vulnerable to MIME-sniffing or clickjacking if responses were misinterpreted by a browser.
+**Learning:** Adding `X-Content-Type-Options: nosniff` and a restrictive `Content-Security-Policy` (e.g., `sandbox`) at the response utility level provides a strong, centralized layer of protection for all API endpoints.
+**Prevention:** Enforce security headers in the base response constructor of shared API libraries to ensure consistent protection across all microservices.
