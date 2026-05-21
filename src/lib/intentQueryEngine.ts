@@ -18,8 +18,6 @@ import {
 
   type EntityQuery,
 
-  type RelationshipQuery,
-
 } from '@/lib/canonicalQueryEngine'
 
 import {

@@ -1,5 +1,3 @@
-import { explanationTemplateHash } from './explanationSession'
-
 const recentRationaleLines: string[] = []
 const recentAnchorPatterns: string[] = []
 const MAX_RATIONALE_MEMORY = 40
