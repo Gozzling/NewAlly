@@ -9,10 +9,17 @@ export function isPlayableRosterUnit(
   name?: string | undefined | null,
 ): boolean {
   const api = String(apiName || "").trim()
-  if (!api) return false
-  if (TIMEBREAKER_CORE_API.test(api)) return false
   const display = String(name || "").trim()
+  if (!api && !display) return false
+
   if (/timebreaker\s*core/i.test(display)) return false
+
+  // Riot sometimes omits character_id but still sends display name.
+  if (!api.startsWith("TFT")) {
+    return display.length > 0
+  }
+
+  if (TIMEBREAKER_CORE_API.test(api)) return false
   if (PVE_API.test(api)) {
     return /_PVE_ElderDragon$/i.test(api)
   }

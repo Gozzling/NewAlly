@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import {
   fetchEnrichedPlayerMatchHistory,
@@ -17,8 +17,13 @@ import {
   Tooltip, ResponsiveContainer, ReferenceLine,
   Area,
 } from 'recharts'
-import { unitIconUrl } from '@/utils/unitDisplay'
-import type { EnrichedMatch } from '@ally/shared-types'
+import { GameIcon } from '@/components/GameIcon'
+import { useTFTData } from '@/hooks/useTFTData'
+import { buildUnitGuideEntries, buildItemGuideEntries } from '@/lib/tftStaticMappers'
+import { buildRosterUnitIconIndex, resolveRosterUnitIconUrl } from '@/utils/resolveUnitIcon'
+import { buildRosterItemIconIndex, resolveMatchItem, type ResolvedMatchItem } from '@/utils/resolveItemIcon'
+import type { CanonicalItemSlot, CanonicalUnitSlot, EnrichedMatch } from '@ally/shared-types'
+import { isRankedTftQueue } from '@/domain/normalize/riotLpChange'
 import { MatchRecordValidation } from '@/components/MatchRecordValidation'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
@@ -53,19 +58,49 @@ const C = {
 }
 
 /* ─── Helpers ─── */
-// APPROXIMATE LP DELTA TABLE
-// This is a hardcoded approximation of TFT ranked LP changes.
-// The Riot API does not return actual LP gain/loss in match details.
-// Real LP tracking would require:
-// 1) Listening to Overwolf live events during ranked games, OR
-// 2) Querying the TFT League API before/after each match to compute delta
-// Until then, this table provides a reasonable estimate based on placement.
-function placementDelta(placement: number): number {
-  switch (placement) {
-    case 1: return  100; case 2: return  80; case 3: return  64; case 4: return  50;
-    case 5: return -25; case 6: return -50; case 7: return -75; case 8: return -95
-    default: return 0
-  }
+function resolveMatchPlacement(raw: number | null | undefined): number {
+  if (typeof raw === 'number' && raw >= 1 && raw <= 8) return raw
+  return 8
+}
+
+function resolveMatchLpChange(e: EnrichedMatch, placement: number): number | null {
+  if (typeof e.match.lpChange === 'number') return e.match.lpChange
+  if (isRankedTftQueue(e.match.queueId)) return null
+  return null
+}
+
+function formatLpDelta(lp: number | null): string {
+  if (lp === null) return '—'
+  if (lp === 0) return '0'
+  return lp > 0 ? `+${lp}` : `${lp}`
+}
+
+function buildMatchRowsFromEnriched(
+  enriched: EnrichedMatch[],
+  startLp: number,
+  rank: string,
+  tier: string,
+): MatchRowData[] {
+  const newestFirst = [...enriched]
+  let runningLp: number | null = startLp
+
+  return newestFirst.map((e) => {
+    const placement = resolveMatchPlacement(e.match.placement)
+    const lpChange = resolveMatchLpChange(e, placement)
+    const lpAtEnd = runningLp
+
+    if (lpChange !== null && runningLp !== null) {
+      runningLp -= lpChange
+    } else if (lpChange === null && isRankedTftQueue(e.match.queueId)) {
+      runningLp = null
+    }
+
+    return {
+      ...buildRowFromEnriched(e, lpAtEnd, placement, lpChange),
+      rank,
+      tier,
+    }
+  })
 }
 
 function formatDuration(seconds: number): string {
@@ -91,19 +126,22 @@ function placementColor(p: number): string {
 /* ─── Row data shape ─── */
 interface MatchRowData {
   matchId: string; placement: number; result: 'win' | 'loss'
-  lpChange: number; date: string; duration: number
+  lpChange: number | null; date: string; duration: number
   rank: string; tier: string; players: number
-  comp: string | null; traits: string[]; lpAtEnd: number
+  comp: string | null; traits: string[]; lpAtEnd: number | null
   level: number; augments: string[]; gameType: string
   units: string[]
   enriched?: EnrichedMatch
 }
 
 /* ─── Build row from enriched canonical match ─── */
-function buildRowFromEnriched(e: EnrichedMatch, lpAtEnd: number): MatchRowData {
+function buildRowFromEnriched(
+  e: EnrichedMatch,
+  lpAtEnd: number | null,
+  placement = resolveMatchPlacement(e.match.placement),
+  lpChange: number | null = resolveMatchLpChange(e, placement),
+): MatchRowData {
   const m = e.match
-  const placement = m.placement ?? 8
-  const lpChange = placementDelta(placement)
   return {
     matchId: m.id,
     placement,
@@ -163,7 +201,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Array<{
         color: d.result === 'loss' ? C.loss : C.win,
         fontWeight: 800, fontSize: 15,
       }}>
-        {d.result === 'loss' ? d.lpChange : `+${d.lpChange}`} LP
+        {formatLpDelta(d.lpChange)} LP
       </div>
       <div style={{ color: placementColor(d.placement), fontSize: 10, marginTop: 2 }}>
         {d.placement <= 4 ? 'Top 4' : 'Bottom 4'}
@@ -393,23 +431,422 @@ function RowSkeleton() {
   )
 }
 
+function formatQueueLabel(queueId: number | null | undefined): string | null {
+  if (queueId === 1100) return 'Ranked'
+  if (queueId === 1090) return 'Normal'
+  if (queueId === 1160) return 'Hyper Roll'
+  if (queueId === 1220) return "Tocker's Trials"
+  if (queueId == null) return null
+  return `Queue ${queueId}`
+}
+
+function formatPlayedAt(isoStr: string): string {
+  return new Date(isoStr).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+type MatchUnitView = Pick<CanonicalUnitSlot, 'displayName' | 'starLevel' | 'items' | 'cost' | 'metaTier'>
+
+function matchUnitsForRow(match: MatchRowData): MatchUnitView[] {
+  const canonical = match.enriched?.match.units ?? []
+  if (canonical.length > 0) return canonical
+  return match.units.map((name) => ({
+    displayName: name,
+    starLevel: null,
+    items: [] as CanonicalItemSlot[],
+    cost: null,
+    metaTier: null,
+  }))
+}
+
+function resolveMatchItemIconUrl(
+  item: Pick<CanonicalItemSlot, 'displayName' | 'iconUrl' | 'name'>,
+  resolveItem: (rawName: string) => ResolvedMatchItem,
+): ResolvedMatchItem {
+  const raw = item.displayName || item.name
+  const resolved = resolveItem(raw)
+  if (item.iconUrl) {
+    return { ...resolved, iconUrl: item.iconUrl }
+  }
+  return resolved
+}
+
+function MatchItemIcon({
+  item,
+  resolveItem,
+  onItemNavigate,
+  size,
+}: {
+  item: Pick<CanonicalItemSlot, 'displayName' | 'iconUrl' | 'name'>
+  resolveItem: (rawName: string) => ResolvedMatchItem
+  onItemNavigate?: (guideName: string) => void
+  size: number
+}) {
+  const resolved = resolveMatchItemIconUrl(item, resolveItem)
+
+  return (
+    <button
+      type="button"
+      title={onItemNavigate ? `${resolved.guideName} — view in Items` : resolved.guideName}
+      aria-label={onItemNavigate ? `View ${resolved.guideName} in Items guide` : resolved.guideName}
+      onClick={(e) => {
+        e.stopPropagation()
+        onItemNavigate?.(resolved.guideName)
+      }}
+      style={{
+        padding: 0,
+        margin: 0,
+        border: 'none',
+        background: 'transparent',
+        cursor: onItemNavigate ? 'pointer' : 'default',
+        borderRadius: 3,
+        lineHeight: 0,
+      }}
+      onMouseEnter={(e) => {
+        if (onItemNavigate) e.currentTarget.style.transform = 'scale(1.12)'
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)'
+      }}
+    >
+      <GameIcon
+        src={resolved.iconUrl}
+        fallbackSrc={resolved.fallbackIconUrl}
+        alt={resolved.guideName}
+        width={size}
+        height={size}
+        style={{ borderRadius: 3, border: `1px solid ${C.border}`, display: 'block' }}
+      />
+    </button>
+  )
+}
+
+/* ─── Unit chip with item icons ─── */
+function MatchUnitChip({
+  unit,
+  matchId,
+  unitIdx,
+  getUnitIconUrl,
+  resolveItem,
+  onItemNavigate,
+  onUnitNavigate,
+  size = 32,
+}: {
+  unit: MatchUnitView
+  matchId: string
+  unitIdx: number
+  getUnitIconUrl: (displayName: string) => string
+  resolveItem: (rawName: string) => ResolvedMatchItem
+  onItemNavigate?: (guideName: string) => void
+  onUnitNavigate?: (displayName: string) => void
+  size?: number
+}) {
+  const itemSize = Math.max(10, Math.round(size * 0.38))
+  const items = unit.items ?? []
+  const title = items.length
+    ? `${unit.displayName}${unit.starLevel ? ` · ${unit.starLevel}★` : ''} · ${items.map((it) => it.displayName).join(', ')}`
+    : `${unit.displayName}${unit.starLevel ? ` · ${unit.starLevel}★` : ''}`
+  const unitNavTitle = onUnitNavigate
+    ? `${unit.displayName} — view in Units`
+    : title
+
+  return (
+    <div
+      title={title}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}
+    >
+      <div style={{ position: 'relative' }}>
+        <button
+          type="button"
+          title={unitNavTitle}
+          aria-label={onUnitNavigate ? `View ${unit.displayName} in Units guide` : unit.displayName}
+          onClick={(e) => {
+            e.stopPropagation()
+            onUnitNavigate?.(unit.displayName)
+          }}
+          style={{
+            padding: 0,
+            margin: 0,
+            border: 'none',
+            background: 'transparent',
+            cursor: onUnitNavigate ? 'pointer' : 'default',
+            borderRadius: 6,
+            lineHeight: 0,
+            position: 'relative',
+          }}
+          onMouseEnter={(e) => {
+            if (onUnitNavigate) e.currentTarget.style.transform = 'scale(1.08)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'scale(1)'
+          }}
+        >
+          <GameIcon
+            src={getUnitIconUrl(unit.displayName)}
+            alt={unit.displayName}
+            width={size}
+            height={size}
+            style={{ borderRadius: 6, border: `1px solid ${C.border}`, display: 'block' }}
+          />
+        </button>
+        {(unit.starLevel ?? 0) > 1 && (
+          <span style={{
+            position: 'absolute', bottom: -2, right: -2,
+            minWidth: 14, height: 14, padding: '0 3px',
+            borderRadius: 4, fontSize: 9, fontWeight: 800,
+            background: C.bg,
+            border: `1px solid ${C.border}`,
+            color: 'var(--color-placement-first)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            {unit.starLevel}★
+          </span>
+        )}
+      </div>
+      {items.length > 0 && (
+        <div style={{ display: 'flex', gap: 1, maxWidth: size + 8, justifyContent: 'center' }}>
+          {items.slice(0, 3).map((item, itemIdx) => (
+            <MatchItemIcon
+              key={`${item.displayName}-${itemIdx}`}
+              item={item}
+              resolveItem={resolveItem}
+              onItemNavigate={onItemNavigate}
+              size={itemSize}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ─── Expanded match detail ─── */
+function MatchRowDetail({
+  match,
+  getUnitIconUrl,
+  resolveItem,
+  onItemNavigate,
+  onUnitNavigate,
+}: {
+  match: MatchRowData
+  getUnitIconUrl: (displayName: string) => string
+  resolveItem: (rawName: string) => ResolvedMatchItem
+  onItemNavigate?: (guideName: string) => void
+  onUnitNavigate?: (displayName: string) => void
+}) {
+  const enriched = match.enriched?.match
+  const traits = enriched?.traits ?? []
+  const augments = enriched?.augments ?? match.augments.map((name) => ({
+    displayName: name,
+    iconUrl: null as string | null,
+    tier: null,
+  }))
+  const units = matchUnitsForRow(match)
+  const queueLabel = formatQueueLabel(enriched?.queueId)
+  const completeness = match.enriched?.validation.completeness
+
+  const statPill = (label: string, value: string) => (
+    <div style={{
+      padding: '6px 10px', borderRadius: 6,
+      background: C.bg, border: `1px solid ${C.border}`,
+      minWidth: 72, textAlign: 'center',
+    }}>
+      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: 14, fontWeight: 800, color: C.text }}>{value}</div>
+      <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.faint }}>{label}</div>
+    </div>
+  )
+
+  return (
+    <div style={{
+      padding: '10px 12px 14px 45px',
+      borderBottom: `1px solid ${C.border}`,
+      background: 'color-mix(in srgb, var(--color-ally-card) 88%, var(--color-ally-bg))',
+      animation: 'fadeSlideUp 0.2s ease-out both',
+    }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+        {statPill('Level', String(match.level))}
+        {statPill('Duration', formatDuration(match.duration))}
+        {statPill('LP Δ', match.lpChange === null ? '—' : formatLpDelta(match.lpChange))}
+        {statPill('LP After', match.lpAtEnd === null ? '—' : String(match.lpAtEnd))}
+        {queueLabel ? statPill('Mode', queueLabel) : null}
+        {completeness != null ? statPill('Data', `${Math.round(completeness)}%`) : null}
+        {statPill('Played', formatPlayedAt(match.date))}
+      </div>
+
+      {match.comp && (
+        <div style={{ fontSize: 11, color: C.muted, marginBottom: 10 }}>
+          <span style={{ fontWeight: 700, color: C.text }}>{match.comp}</span>
+        </div>
+      )}
+
+      {traits.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.faint, marginBottom: 6 }}>
+            Traits
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {traits.map((trait) => (
+              <span
+                key={trait.rawId}
+                style={{
+                  padding: '3px 8px', borderRadius: 4,
+                  background: C.accentDim, border: `1px solid color-mix(in srgb, var(--color-ally-accent) 25%, transparent)`,
+                  fontSize: 10, color: C.accent, fontWeight: 600,
+                }}
+              >
+                {trait.displayName}
+                <span style={{ color: C.muted, marginLeft: 4 }}>
+                  {trait.numUnits}
+                  {trait.tierTotal > 0 ? ` · T${trait.tierCurrent}/${trait.tierTotal}` : ''}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {augments.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.faint, marginBottom: 6 }}>
+            Augments
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {augments.map((aug, i) => (
+              <span
+                key={`${aug.displayName}-${i}`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  padding: '4px 8px', borderRadius: 6,
+                  background: C.bg, border: `1px solid ${C.border}`,
+                  fontSize: 10, color: C.text, fontWeight: 600,
+                }}
+              >
+                {aug.iconUrl && (
+                  <GameIcon src={aug.iconUrl} alt="" width={18} height={18} style={{ borderRadius: 4 }} />
+                )}
+                {aug.displayName}
+                {'tier' in aug && aug.tier ? (
+                  <span style={{ fontSize: 8, color: C.faint, textTransform: 'uppercase' }}>{aug.tier}</span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {units.length > 0 && (
+        <div>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.faint, marginBottom: 8 }}>
+            Board ({units.length} units)
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {units.map((unit, unitIdx) => (
+              <div
+                key={`detail-${match.matchId}-${unit.displayName}-${unitIdx}`}
+                style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                  padding: '8px 10px', borderRadius: 8,
+                  background: C.bg, border: `1px solid ${C.border}`,
+                  minWidth: 72,
+                }}
+              >
+                <MatchUnitChip
+                  unit={unit}
+                  matchId={match.matchId}
+                  unitIdx={unitIdx}
+                  getUnitIconUrl={getUnitIconUrl}
+                  resolveItem={resolveItem}
+                  onItemNavigate={onItemNavigate}
+                  onUnitNavigate={onUnitNavigate}
+                  size={40}
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onUnitNavigate?.(unit.displayName)
+                  }}
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 600,
+                    color: onUnitNavigate ? C.accent : C.text,
+                    textAlign: 'center',
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    cursor: onUnitNavigate ? 'pointer' : 'default',
+                  }}
+                >
+                  {unit.displayName}
+                </button>
+                {unit.cost != null && (
+                  <span style={{ fontSize: 9, color: C.faint }}>{unit.cost} cost</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {match.enriched && (!match.enriched.validation.valid || (completeness ?? 100) < 85) && (
+        <div style={{ marginTop: 10 }}>
+          <MatchRecordValidation validation={match.enriched.validation} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ─── Match row ─── */
-function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
+function MatchRow({
+  match,
+  index,
+  expanded,
+  onToggle,
+  getUnitIconUrl,
+  resolveItem,
+  onItemNavigate,
+  onUnitNavigate,
+}: {
+  match: MatchRowData
+  index: number
+  expanded: boolean
+  onToggle: () => void
+  getUnitIconUrl: (displayName: string) => string
+  resolveItem: (rawName: string) => ResolvedMatchItem
+  onItemNavigate?: (guideName: string) => void
+  onUnitNavigate?: (displayName: string) => void
+}) {
   const isNonStandard = match.gameType !== 'standard'
   const gameTypeLabel = match.gameType === 'doubleup' ? 'Double Up' : match.gameType
-  const canonicalUnits = match.enriched?.match.units ?? []
   const canonicalAugments = match.enriched?.match.augments ?? []
+  const units = matchUnitsForRow(match)
   const showValidation =
     match.enriched && (!match.enriched.validation.valid || match.enriched.validation.completeness < 85)
 
   return (
+    <div>
     <div
+      role="button"
+      tabIndex={0}
+      aria-expanded={expanded}
+      onClick={onToggle}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onToggle()
+        }
+      }}
       style={{
         display: 'grid',
         gridTemplateColumns: '32px 1fr 70px 70px 90px',
         gap: 10, alignItems: 'center',
         padding: '7px 12px',
-        borderBottom: `1px solid ${C.border}`,
+        borderBottom: expanded ? 'none' : `1px solid ${C.border}`,
         borderLeft: `3px solid ${
           match.placement === 1 ? '#f59e0b'
           : match.placement <= 4 ? '#34d399'
@@ -417,9 +854,11 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
         }`,
         transition: 'background 0.1s',
         animation: `fadeSlideUp 0.3s ease-out ${0.1 + index * 0.03}s both`,
+        cursor: 'pointer',
+        background: expanded ? 'rgba(255,255,255,0.03)' : 'transparent',
       }}
-      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+      onMouseEnter={e => { if (!expanded) e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
+      onMouseLeave={e => { if (!expanded) e.currentTarget.style.background = expanded ? 'rgba(255,255,255,0.03)' : 'transparent' }}
     >
       {/* Placement */}
       <div style={{
@@ -513,32 +952,23 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
             })}
           </div>
         )}
-        {match.units.length > 0 && (
-          <div style={{display:'flex', gap:'3px', flexWrap:'wrap', marginTop:'6px'}}>
-            {(canonicalUnits.length > 0
-              ? canonicalUnits
-              : match.units.map((name) => ({ displayName: name, iconUrl: unitIconUrl(name), items: [] as { displayName: string }[] }))
-            ).slice(0, 8).map((unit) => (
-              <div key={unit.displayName} style={{position:'relative'}} title={
-                unit.items?.length
-                  ? `${unit.displayName} · ${unit.items.map((it) => it.displayName).join(', ')}`
-                  : unit.displayName
-              }>
-                <img
-                  src={unit.iconUrl ?? unitIconUrl(unit.displayName)}
-                  alt={unit.displayName}
-                  title={unit.displayName}
-                  style={{
-                    width:'32px', height:'32px',
-                    borderRadius:'6px',
-                    objectFit:'cover',
-                    border:'1px solid var(--color-ally-border)',
-                    display:'block'
-                  }}
-                  onError={(e) => { e.currentTarget.style.display='none' }}
-                />
-              </div>
+        {(units.length > 0) && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'flex-end' }}>
+            {units.map((unit, unitIdx) => (
+              <MatchUnitChip
+                key={`${match.matchId}-${unit.displayName}-${unitIdx}`}
+                unit={unit}
+                matchId={match.matchId}
+                unitIdx={unitIdx}
+                getUnitIconUrl={getUnitIconUrl}
+                resolveItem={resolveItem}
+                onItemNavigate={onItemNavigate}
+                onUnitNavigate={onUnitNavigate}
+              />
             ))}
+            <span style={{ fontSize: 9, color: C.faint, alignSelf: 'center', marginLeft: 2 }}>
+              {expanded ? '▲' : '▼'}
+            </span>
           </div>
         )}
       </div>
@@ -546,10 +976,11 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
       {/* LP delta */}
       <div style={{
         fontFamily: 'Rajdhani, sans-serif', fontSize: 15, fontWeight: 900,
-        color: match.result === 'loss' ? C.loss : C.win, textAlign: 'center',
+        color: match.lpChange === null ? C.muted : match.result === 'loss' ? C.loss : C.win,
+        textAlign: 'center',
         letterSpacing: '-0.01em',
       }}>
-        {match.result === 'loss' ? `${match.lpChange}` : `+${match.lpChange}`}
+        {match.lpChange === null ? '—' : formatLpDelta(match.lpChange)}
       </div>
 
       {/* Cumulative LP */}
@@ -557,7 +988,7 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
         fontFamily: 'Rajdhani, sans-serif', fontSize: 11,
         color: C.muted, textAlign: 'right',
       }}>
-        {match.lpAtEnd} LP
+        {match.lpAtEnd === null ? '—' : `${match.lpAtEnd} LP`}
       </div>
 
       {/* Result text */}
@@ -569,6 +1000,16 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
       }}>
         {match.result === 'win' ? 'TOP 4' : 'BOT 4'}
       </div>
+    </div>
+    {expanded && (
+      <MatchRowDetail
+        match={match}
+        getUnitIconUrl={getUnitIconUrl}
+        resolveItem={resolveItem}
+        onItemNavigate={onItemNavigate}
+        onUnitNavigate={onUnitNavigate}
+      />
+    )}
     </div>
   )
 }
@@ -602,11 +1043,15 @@ type ErrorState = {
 export interface MatchHistoryProps {
   summonerSearchPrefill?: string | null
   onSummonerSearchPrefillApplied?: () => void
+  onItemNavigate?: (itemName: string) => void
+  onUnitNavigate?: (unitName: string) => void
 }
 
 export function MatchHistory({
   summonerSearchPrefill = null,
   onSummonerSearchPrefillApplied,
+  onItemNavigate,
+  onUnitNavigate,
 }: MatchHistoryProps) {
   const selectedPlayer = useAppStore(s => s.selectedPlayer)
   const storeRegion     = useAppStore(s => s.settings.region)
@@ -626,6 +1071,25 @@ export function MatchHistory({
   const [isShowingCached, setIsShowingCached] = useState(false)
 
   const summonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
+  const tft = useTFTData()
+  const rosterUnitIcons = useMemo(
+    () => buildRosterUnitIconIndex(buildUnitGuideEntries(tft)),
+    [tft],
+  )
+  const itemGuideEntries = useMemo(() => buildItemGuideEntries(tft), [tft])
+  const rosterItemIcons = useMemo(
+    () => buildRosterItemIconIndex(itemGuideEntries),
+    [itemGuideEntries],
+  )
+  const getUnitIconUrl = useCallback(
+    (displayName: string) => resolveRosterUnitIconUrl(displayName, rosterUnitIcons),
+    [rosterUnitIcons],
+  )
+  const resolveItem = useCallback(
+    (rawName: string) => resolveMatchItem(rawName, rosterItemIcons, itemGuideEntries),
+    [rosterItemIcons, itemGuideEntries],
+  )
+  const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null)
   const { placeholderAnimated: mhSearchPlaceholder } = useTypewriterPlaceholder(
     summonerExamples,
     searchQuery.length > 0,
@@ -704,18 +1168,13 @@ export function MatchHistory({
 
     if (cached && cached.length > 0) {
       const startLp = (selectedPlayer.lp ?? 0) as number
-      const oldestFirst = [...cached].reverse()
-      let running = startLp - oldestFirst.reduce((s, m) => s + (m.lpChange ?? placementDelta(m.placement)), 0)
-      const enriched = enrichCachedLegacyMatches(oldestFirst)
-      const computedRows: MatchRowData[] = enriched.map((e) => {
-        const lp = e.match.placement ?? 8
-        running += placementDelta(lp)
-        return {
-          ...buildRowFromEnriched(e, running),
-          rank: selectedPlayer?.rank ?? '',
-          tier: selectedPlayer?.tier ?? '',
-        }
-      })
+      const enriched = enrichCachedLegacyMatches(cached)
+      const computedRows = buildMatchRowsFromEnriched(
+        enriched,
+        startLp,
+        selectedPlayer?.rank ?? '',
+        selectedPlayer?.tier ?? '',
+      )
       setMatches(computedRows)
       setHasMore(false) // Can't load more from cache
       setError(null)
@@ -742,19 +1201,15 @@ export function MatchHistory({
         LIMIT,
         0,
         () => {},
-        { forceRefresh: false, offlineMode: false },
+        { forceRefresh: true, offlineMode: false },
       )
       const startLp = (selectedPlayer.lp ?? 0) as number
-      const oldestFirst = [...enriched].reverse()
-      let running = startLp - oldestFirst.reduce((s, e) => s + placementDelta(e.match.placement ?? 8), 0)
-      const computedRows: MatchRowData[] = oldestFirst.map((e) => {
-        running += placementDelta(e.match.placement ?? 8)
-        return {
-          ...buildRowFromEnriched(e, running),
-          rank: selectedPlayer?.rank ?? '',
-          tier: selectedPlayer?.tier ?? '',
-        }
-      })
+      const computedRows = buildMatchRowsFromEnriched(
+        enriched,
+        startLp,
+        selectedPlayer?.rank ?? '',
+        selectedPlayer?.tier ?? '',
+      )
       setMatches(computedRows)
       setHasMore(enriched.length === LIMIT)
       setIsShowingCached(false) // Reset cached flag on successful load
@@ -785,18 +1240,30 @@ export function MatchHistory({
         { forceRefresh: false, offlineMode: false },
       )
       if (enriched.length === 0) { setHasMore(false); return }
-      const oldestFirst = [...enriched].reverse()
-      const baseLPSet = matches.length > 0 ? (matches[matches.length - 1]?.lpAtEnd ?? 0) : (selectedPlayer.lp ?? 0)
-      let running = baseLPSet - oldestFirst.reduce((s, e) => s + placementDelta(e.match.placement ?? 8), 0)
-      const newRows: MatchRowData[] = oldestFirst.map((e) => {
-        running += placementDelta(e.match.placement ?? 8)
+
+      const anchor = matches[matches.length - 1]
+      let runningLp: number | null = anchor?.lpAtEnd ?? (selectedPlayer.lp ?? null)
+      if (runningLp !== null && anchor?.lpChange != null) {
+        runningLp -= anchor.lpChange
+      }
+
+      const newRows = enriched.map((e) => {
+        const placement = resolveMatchPlacement(e.match.placement)
+        const lpChange = resolveMatchLpChange(e, placement)
+        const lpAtEnd = runningLp
+        if (lpChange !== null && runningLp !== null) {
+          runningLp -= lpChange
+        } else if (lpChange === null && isRankedTftQueue(e.match.queueId)) {
+          runningLp = null
+        }
         return {
-          ...buildRowFromEnriched(e, running),
+          ...buildRowFromEnriched(e, lpAtEnd, placement, lpChange),
           rank: selectedPlayer?.rank ?? '',
           tier: selectedPlayer?.tier ?? '',
         }
       })
-      setMatches(prev => [...prev, ...newRows])
+
+      setMatches((prev) => [...prev, ...newRows])
       setHasMore(enriched.length === LIMIT)
     } catch (err) {
       // Don't set error state for loadMore failures, just stop loading
@@ -882,7 +1349,10 @@ export function MatchHistory({
   /* ─── LP chart data ─── */
   const chartData = useMemo((): Array<MatchRowData & { x: string; label: string; rankAbbr: string }> => {
     if (!matches.length) return []
-    return matches.map((m, i) => ({
+    return [...matches]
+      .reverse()
+      .filter((m) => m.lpAtEnd !== null)
+      .map((m) => ({
       ...m,
       x: m.date,
       label: new Date(m.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -1270,7 +1740,7 @@ export function MatchHistory({
               gap: 4,
               flexWrap: 'wrap',
             }}>
-              {filteredMatches.slice(-20).reverse().map((match, idx) => (
+              {filteredMatches.slice(0, 20).map((match) => (
                 <div
                   key={match.matchId}
                   style={{
@@ -1451,7 +1921,19 @@ export function MatchHistory({
               <span style={{ textAlign: 'center' }}>Result</span>
             </div>
 
-            {filteredMatches.map((m, idx) => <MatchRow key={m.matchId} match={m} index={idx} />)}
+            {filteredMatches.map((m, idx) => (
+              <MatchRow
+                key={m.matchId}
+                match={m}
+                index={idx}
+                expanded={expandedMatchId === m.matchId}
+                onToggle={() => setExpandedMatchId((cur) => (cur === m.matchId ? null : m.matchId))}
+                getUnitIconUrl={getUnitIconUrl}
+                resolveItem={resolveItem}
+                onItemNavigate={onItemNavigate}
+                onUnitNavigate={onUnitNavigate}
+              />
+            ))}
 
             {/* Infinite scroll sentinel */}
             <div ref={loadMoreRef} style={{ padding: '12px', textAlign: 'center' }}>

@@ -5,6 +5,8 @@ import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggesti
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildUnitGuideEntries, type UnitGuideEntry } from '@/lib/tftStaticMappers'
+import { normalizeChampionId } from '@/shared/gameEngine'
+import { resolveCanonicalUnitName, unitMatchKey } from '@/utils/unitDisplay'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
 import { GuideFilterGroup } from '@/components/GuideFilterGroup'
 import { GuideLayout } from '@/components/GuideLayout'
@@ -37,24 +39,52 @@ interface UnitGuideProps {
   setTierFilter: (value: string) => void
   onUnitSelect: (unitId: string) => void
   initialUnit?: string | null
+  onInitialUnitApplied?: () => void
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
+}
+
+function findUnitGuideEntry(units: UnitGuideEntry[], raw: string): UnitGuideEntry | null {
+  const candidates = [raw, resolveCanonicalUnitName(raw), normalizeChampionId(raw)]
+  for (const candidate of candidates) {
+    const key = unitMatchKey(candidate)
+    const hit = units.find(
+      (u) =>
+        unitMatchKey(u.name) === key
+        || unitMatchKey(u.id) === key
+        || unitMatchKey(u.apiName) === key
+        || unitMatchKey(normalizeChampionId(u.apiName)) === key,
+    )
+    if (hit) return hit
+  }
+  return null
 }
 
 const UNIT_GUIDE_PLACEHOLDER_WORDS = ['Ahri', 'Jinx', 'Aatrox', 'Samira', 'Jhin', 'Fiora', "Kai'Sa"]
 
-export function UnitGuide({ query, setQuery, costFilter, setCostFilter, tierFilter, setTierFilter, onUnitSelect, initialUnit }: UnitGuideProps) {
+export function UnitGuide({
+  query,
+  setQuery,
+  costFilter,
+  setCostFilter,
+  tierFilter,
+  setTierFilter,
+  onUnitSelect,
+  initialUnit,
+  onInitialUnitApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: UnitGuideProps) {
   const tft = useTFTData()
   const units = useMemo(() => buildUnitGuideEntries(tft), [tft])
   const [selectedUnit, setSelectedUnit] = useState<UnitGuideEntry | null>(null)
 
-  // Set initial unit when provided
   useEffect(() => {
-    if (initialUnit) {
-      const unit = units.find(
-        (u) => u.name === initialUnit || u.id === initialUnit || u.apiName === initialUnit,
-      )
-      if (unit) setSelectedUnit(unit)
-    }
-  }, [initialUnit, units])
+    if (!initialUnit?.trim()) return
+    const unit = findUnitGuideEntry(units, initialUnit.trim())
+    if (unit) setSelectedUnit(unit)
+    onInitialUnitApplied?.()
+  }, [initialUnit, units, onInitialUnitApplied])
 
   const { placeholderAnimated: unitsSearchPlaceholder } = useTypewriterPlaceholder(
     UNIT_GUIDE_PLACEHOLDER_WORDS,
@@ -80,11 +110,17 @@ export function UnitGuide({ query, setQuery, costFilter, setCostFilter, tierFilt
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedUnit(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Units'
+
   if (selectedUnit) {
-    return <UnitDetail unit={selectedUnit} onBack={handleBack} />
+    return <UnitDetail unit={selectedUnit} backLabel={detailBackLabel} onBack={handleBack} />
   }
 
   return (
@@ -203,7 +239,7 @@ function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: numbe
   )
 }
 
-function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void }) {
+function UnitDetail({ unit, backLabel, onBack }: { unit: UnitGuideEntry; backLabel: string; onBack: () => void }) {
   const tierColors = TIER_COLORS[unit.tier] ?? TIER_COLORS.C
 
   return (
@@ -238,7 +274,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Units
+        ← {backLabel}
       </button>
 
       {/* Hero Section */}

@@ -18,7 +18,10 @@ import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
+import { PageBackBar } from '@/components/PageBackBar';
+import { desktopPageLabel, type DesktopNavSnapshot } from '@/lib/desktopNavStack';
 import type { SearchSuggestion } from '@/utils/searchSuggestions';
+import { resolveCanonicalUnitName } from '@/utils/unitDisplay';
 
 function getCurrentWindowId(): Promise<string> {
   return new Promise((resolve) => {
@@ -467,6 +470,7 @@ export function DesktopApp() {
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [headerSearch, setHeaderSearch] = useState('');
   const [matchHistorySummonerPrefill, setMatchHistorySummonerPrefill] = useState<string | null>(null);
+  const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<'online' | 'issues' | 'offline' | 'unknown'>('unknown');
   // Unit Guide filters
@@ -491,6 +495,80 @@ export function DesktopApp() {
   // God Boons Guide filters
   const [godBoonQuery, setGodBoonQuery] = useState('');
   const [godBoonGodFilter, setGodBoonGodFilter] = useState('all');
+  const [navStack, setNavStack] = useState<DesktopNavSnapshot[]>([]);
+
+  const navBackLabel = navStack.length > 0
+    ? desktopPageLabel(navStack[navStack.length - 1].page, NAV_TABS)
+    : null;
+
+  const captureNavSnapshot = useCallback((): DesktopNavSnapshot => ({
+    page: activePage,
+    selectedUnitId,
+    selectedItemName,
+    matchHistorySummonerPrefill,
+    unitQuery,
+    unitCostFilter,
+    unitTierFilter,
+    itemQuery,
+    itemTagFilter,
+    itemTierFilter,
+    synergyQuery,
+    synergyTypeFilter,
+    augmentQuery,
+    augmentTierFilter,
+    augmentTagFilter,
+  }), [
+    activePage,
+    selectedUnitId,
+    selectedItemName,
+    matchHistorySummonerPrefill,
+    unitQuery,
+    unitCostFilter,
+    unitTierFilter,
+    itemQuery,
+    itemTagFilter,
+    itemTierFilter,
+    synergyQuery,
+    synergyTypeFilter,
+    augmentQuery,
+    augmentTierFilter,
+    augmentTagFilter,
+  ]);
+
+  const applyNavSnapshot = useCallback((snap: DesktopNavSnapshot) => {
+    setActivePage(snap.page);
+    setSelectedUnitId(snap.selectedUnitId);
+    setSelectedItemName(snap.selectedItemName);
+    setMatchHistorySummonerPrefill(snap.matchHistorySummonerPrefill);
+    setUnitQuery(snap.unitQuery);
+    setUnitCostFilter(snap.unitCostFilter);
+    setUnitTierFilter(snap.unitTierFilter);
+    setItemQuery(snap.itemQuery);
+    setItemTagFilter(snap.itemTagFilter);
+    setItemTierFilter(snap.itemTierFilter);
+    setSynergyQuery(snap.synergyQuery);
+    setSynergyTypeFilter(snap.synergyTypeFilter);
+    setAugmentQuery(snap.augmentQuery);
+    setAugmentTierFilter(snap.augmentTierFilter);
+    setAugmentTagFilter(snap.augmentTagFilter);
+  }, []);
+
+  const pushNav = useCallback(() => {
+    setNavStack((prev) => [...prev, captureNavSnapshot()]);
+  }, [captureNavSnapshot]);
+
+  const goBack = useCallback(() => {
+    setNavStack((prev) => {
+      if (prev.length === 0) return prev;
+      const snap = prev[prev.length - 1];
+      applyNavSnapshot(snap);
+      return prev.slice(0, -1);
+    });
+  }, [applyNavSnapshot]);
+
+  const clearNavStack = useCallback(() => {
+    setNavStack([]);
+  }, []);
   const headerTypewriterWords = useMemo(() => {
     const items = Object.keys(ITEM_RECIPES)
     const summoners = [...EXAMPLE_SUMMONERS]
@@ -514,7 +592,35 @@ export function DesktopApp() {
     setMatchHistorySummonerPrefill(null)
   }, [])
 
+  const clearSelectedItemName = useCallback(() => {
+    setSelectedItemName(null)
+  }, [])
+
+  const clearSelectedUnitId = useCallback(() => {
+    setSelectedUnitId(null)
+  }, [])
+
+  const handleMatchHistoryItemNavigate = useCallback((itemName: string) => {
+    pushNav();
+    setActivePage('items');
+    setItemQuery('');
+    setItemTagFilter('all');
+    setItemTierFilter('all');
+    setSelectedItemName(itemName);
+  }, [pushNav]);
+
+  const handleMatchHistoryUnitNavigate = useCallback((unitName: string) => {
+    const canonical = resolveCanonicalUnitName(unitName);
+    pushNav();
+    setActivePage('units');
+    setUnitQuery('');
+    setUnitCostFilter('all');
+    setUnitTierFilter('all');
+    setSelectedUnitId(canonical);
+  }, [pushNav]);
+
   function handleGlobalSearchPick(s: SearchSuggestion) {
+    pushNav();
     switch (s.kind) {
       case 'unit': {
         setActivePage('units')
@@ -721,8 +827,9 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
             <div key={tab.id} className="relative group">
               <button
                 onClick={() => {
-                  setActivePage(tab.id)
-                  setSelectedUnitId(null)
+                  clearNavStack();
+                  setActivePage(tab.id);
+                  setSelectedUnitId(null);
                 }}
                 className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
@@ -741,7 +848,10 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
           {/* Settings */}
           <div className="relative group">
             <button
-              onClick={() => setActivePage('settings')}
+              onClick={() => {
+                clearNavStack();
+                setActivePage('settings');
+              }}
               className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                 activePage === 'settings'
                   ? 'bg-ally-elevated text-ally-text'
@@ -772,15 +882,26 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
         </div>
 
         {/* Page Content */}
-        <div key={activePage} className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-ally-bg custom-scrollbar ${
+        <div key={activePage} className={`min-h-0 min-w-0 flex-1 flex flex-col overflow-hidden bg-ally-bg ${
           ['comps','units','traits','items','augments','god-boons','team-builder','match-history'].includes(activePage)
             ? ''
             : 'px-8 py-6'
         }`} style={{animation:'fadeIn 0.15s ease'}}>
+          {navBackLabel ? (
+            <PageBackBar label={navBackLabel} onBack={goBack} />
+          ) : null}
+          <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto custom-scrollbar ${
+            ['comps','units','traits','items','augments','god-boons','team-builder','match-history'].includes(activePage)
+              ? ''
+              : ''
+          }`}>
           {activePage === 'in-game' ? (
             <InGamePage />
           ) : activePage === 'comps' ? (
-            <CompsPage onNavigate={setActivePage} />
+            <CompsPage onNavigate={(page) => {
+              pushNav();
+              setActivePage(page);
+            }} />
           ) : activePage === 'items' ? (
             <ItemsGuide
               query={itemQuery}
@@ -789,17 +910,24 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
               setTagFilter={setItemTagFilter}
               tierFilter={itemTierFilter}
               setTierFilter={setItemTierFilter}
+              initialItem={selectedItemName}
+              onInitialItemApplied={clearSelectedItemName}
+              crossNavBackLabel={navBackLabel}
+              onCrossNavBack={goBack}
               onItemSelect={(itemName) => console.log('Selected item:', itemName)}
             />
           ) : activePage === 'team-builder' ? (
             <TeamBuilder onNavigate={(page, id) => {
-              setActivePage(page)
-              if (page === 'units' && id) setSelectedUnitId(id)
+              pushNav();
+              setActivePage(page);
+              if (page === 'units' && id) setSelectedUnitId(id);
             }} />
           ) : activePage === 'match-history' ? (
             <MatchHistory
               summonerSearchPrefill={matchHistorySummonerPrefill}
               onSummonerSearchPrefillApplied={clearMatchHistorySummonerPrefill}
+              onItemNavigate={handleMatchHistoryItemNavigate}
+              onUnitNavigate={handleMatchHistoryUnitNavigate}
             />
           ) : activePage === 'units' ? (
             <UnitGuide
@@ -811,6 +939,9 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
               setTierFilter={setUnitTierFilter}
               onUnitSelect={(unitId) => console.log('Selected unit:', unitId)}
               initialUnit={selectedUnitId}
+              onInitialUnitApplied={clearSelectedUnitId}
+              crossNavBackLabel={navBackLabel}
+              onCrossNavBack={goBack}
             />
           ) : activePage === 'traits' ? (
             <SynergyGuide
@@ -844,6 +975,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
               <span className="text-white text-sm capitalize">{activePage.replace('-', ' ')}</span>
             </div>
           )}
+          </div>
         </div>
 
         <DesktopRightRail serverStatus={serverStatus} />

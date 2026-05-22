@@ -1,9 +1,12 @@
 import fallbackSeedJson from '@/data/fallback-seed.json'
 import type { Unit } from '@/data/units'
 import type { FallbackSeed } from '@/types/fallbackSeed'
+import { normalizeChampionId } from '@/shared/gameEngine'
 import { normalizeCdragonPath } from '@/utils/tftAssetPath'
 import { isPlayableRosterUnit } from '@/lib/unitRosterFilter'
 import { unitIconUrl, unitMatchKey } from '@/utils/unitDisplay'
+
+export type RosterUnitIconSource = Pick<Unit, 'name' | 'apiName' | 'iconUrl' | 'id'>
 
 const FALLBACK_SEED = fallbackSeedJson as unknown as FallbackSeed
 
@@ -62,4 +65,34 @@ export function enrichChampionIcons<T extends Unit>(champions: T[]): T[] {
     const iconUrl = resolveUnitIconUrl(c)
     return iconUrl === c.iconUrl ? c : { ...c, iconUrl }
   })
+}
+
+/** Same lookup keys as Unit Guide — map display / api / id names to roster rows. */
+export function buildRosterUnitIconIndex(
+  units: readonly RosterUnitIconSource[],
+): Map<string, RosterUnitIconSource> {
+  const map = new Map<string, RosterUnitIconSource>()
+  for (const unit of units) {
+    map.set(unitMatchKey(unit.name), unit)
+    map.set(unitMatchKey(unit.id), unit)
+    if (unit.apiName) {
+      map.set(unitMatchKey(unit.apiName), unit)
+      map.set(unitMatchKey(normalizeChampionId(unit.apiName)), unit)
+    }
+  }
+  return map
+}
+
+/** Resolve a match-history unit name through the live roster (Units page path). */
+export function resolveRosterUnitIconUrl(
+  displayName: string,
+  index: Map<string, RosterUnitIconSource>,
+): string {
+  const hit =
+    index.get(unitMatchKey(displayName))
+    ?? index.get(unitMatchKey(normalizeChampionId(displayName)))
+  if (hit) {
+    return resolveUnitIconUrl(hit)
+  }
+  return resolveUnitIconUrl({ name: displayName, id: displayName })
 }

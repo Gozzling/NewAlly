@@ -111,9 +111,9 @@ export const SCHEMA_FIELD_AUDIT: SchemaFieldAudit[] = [
   {
     field: "lpChange",
     gepPersonal: "not_applicable",
-    riotApi: "missing",
-    canonical: "missing",
-    notes: "MatchHistory still estimates LP client-side",
+    riotApi: "normalized",
+    canonical: "normalized",
+    notes: "From ParticipantDto.skill_tree EventSkill_PlacementDelta (ranked only)",
   },
   {
     field: "raw (debug)",

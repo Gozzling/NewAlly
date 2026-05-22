@@ -1,6 +1,8 @@
 import type { CanonicalMatch } from "@ally/shared-types";
 import { enrichAugmentSlot } from "@/lib/augmentResolver";
 import { lookupItem, lookupTrait, lookupUnit } from "@/domain/catalog/buildCatalog";
+import { resolveUnitIconUrl } from "@/utils/resolveUnitIcon";
+import { itemIconUrl } from "@/utils/itemDisplay";
 
 export function enrichCanonicalMatch(match: CanonicalMatch): CanonicalMatch {
   return {
@@ -10,7 +12,10 @@ export function enrichCanonicalMatch(match: CanonicalMatch): CanonicalMatch {
       return {
         ...unit,
         displayName: catalog?.name ?? unit.displayName,
-        iconUrl: catalog?.iconUrl ?? unit.iconUrl,
+        iconUrl:
+          catalog?.iconUrl
+          ?? unit.iconUrl
+          ?? resolveUnitIconUrl({ name: unit.displayName, id: unit.name }),
         cost: catalog?.cost ?? unit.cost,
         metaTier: catalog?.metaTier ?? unit.metaTier,
         traits: catalog?.traits.length ? catalog.traits : unit.traits,
@@ -20,7 +25,7 @@ export function enrichCanonicalMatch(match: CanonicalMatch): CanonicalMatch {
           return {
             ...item,
             displayName: itemCat?.name ?? item.displayName,
-            iconUrl: itemCat?.iconUrl ?? item.iconUrl,
+            iconUrl: itemCat?.iconUrl ?? item.iconUrl ?? itemIconUrl(itemCat?.name ?? item.displayName),
             components: itemCat?.components ?? item.components,
             knownInCatalog: Boolean(itemCat),
           };

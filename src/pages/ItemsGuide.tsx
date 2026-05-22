@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { unitIconUrl } from '@/utils/unitDisplay'
 import { GameIcon } from '@/components/GameIcon'
-import { itemIconUrl } from '@/utils/itemDisplay'
+import { itemIconUrl, itemIconSlug } from '@/utils/itemDisplay'
+import { unitMatchKey } from '@/utils/unitDisplay'
+import { normalizeItemId } from '@/shared/gameEngine'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
@@ -31,14 +33,54 @@ interface ItemsGuideProps {
   tierFilter: string
   setTierFilter: (value: string) => void
   onItemSelect: (itemName: string) => void
+  /** Open detail view for this item (e.g. deep link from Match History). */
+  initialItem?: string | null
+  onInitialItemApplied?: () => void
+  /** When set, detail back returns to the prior page instead of the item list. */
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
 }
 
 const ITEMS_GUIDE_PLACEHOLDER_WORDS = ['Rabadon', 'Blue Buff', 'Warmog', 'Infinity Edge']
 
-export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilter, setTierFilter, onItemSelect }: ItemsGuideProps) {
+function findItemGuideEntry(items: ItemGuideEntry[], raw: string): ItemGuideEntry | null {
+  const candidates = [raw, normalizeItemId(raw), itemIconSlug(raw)]
+  for (const candidate of candidates) {
+    const key = unitMatchKey(candidate)
+    const hit = items.find(
+      (item) =>
+        unitMatchKey(item.name) === key
+        || unitMatchKey(item.apiName) === key
+        || unitMatchKey(normalizeItemId(item.apiName)) === key,
+    )
+    if (hit) return hit
+  }
+  return null
+}
+
+export function ItemsGuide({
+  query,
+  setQuery,
+  tagFilter,
+  setTagFilter,
+  tierFilter,
+  setTierFilter,
+  onItemSelect,
+  initialItem = null,
+  onInitialItemApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: ItemsGuideProps) {
   const tft = useTFTData()
   const items = useMemo(() => buildItemGuideEntries(tft), [tft])
   const [selectedItem, setSelectedItem] = useState<ItemRecipe | null>(null)
+
+  useEffect(() => {
+    if (!initialItem?.trim()) return
+    const hit = findItemGuideEntry(items, initialItem.trim())
+    if (hit) setSelectedItem(hit)
+    onInitialItemApplied?.()
+  }, [initialItem, items, onInitialItemApplied])
 
   const placeholderWords = useMemo(
     () => items.slice(0, 12).map((i) => i.name),
@@ -71,11 +113,17 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedItem(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Items'
+
   if (selectedItem) {
-    return <ItemDetail item={selectedItem} onBack={handleBack} onItemSelect={onItemSelect} />
+    return <ItemDetail item={selectedItem} backLabel={detailBackLabel} onBack={handleBack} onItemSelect={onItemSelect} />
   }
 
   return (
@@ -178,7 +226,7 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
   )
 }
 
-function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: () => void; onItemSelect: (unitName: string) => void }) {
+function ItemDetail({ item, backLabel, onBack, onItemSelect }: { item: ItemRecipe; backLabel: string; onBack: () => void; onItemSelect: (unitName: string) => void }) {
   return (
     <div className="h-full overflow-y-auto" style={{
       ...guideContentStyle,
@@ -208,7 +256,7 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Items
+        ← {backLabel}
       </button>
 
       {/* Item Name + Tier */}
