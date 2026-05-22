@@ -58,6 +58,7 @@ export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, on
           <button
             onClick={(e) => { e.stopPropagation(); onPinToggle?.(comp.compName); }}
             title={isPinned ? "Unpin comp" : "Pin comp"}
+            aria-label={isPinned ? "Unpin comp" : "Pin comp"}
             className="text-ally-muted hover:text-ally-accent transition-colors p-1"
           >
             {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
@@ -65,6 +66,7 @@ export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, on
           <button
             onClick={(e) => { e.stopPropagation(); onImport?.(comp); }}
             title="Import to team builder"
+            aria-label="Import to team builder"
             className="text-ally-muted hover:text-ally-accent transition-colors p-1"
           >
             <FilePlus className="w-4 h-4" />
@@ -72,6 +74,7 @@ export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, on
           <button
             onClick={(e) => { e.stopPropagation(); onOverlayToggle?.(comp); }}
             title="Display on overlay"
+            aria-label="Display on overlay"
             className="text-ally-muted hover:text-ally-accent transition-colors p-1"
           >
             <Monitor className="w-4 h-4" />
