@@ -87,16 +87,11 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
   return (
     <div className="flex h-screen" style={{ animation: 'pageEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1)' }}>
       {/* Left Sidebar */}
-      <div className="flex-shrink-0 flex flex-col" style={{
-        background: '#111111',
-        borderRight: '1px solid #2a2a2a',
-        padding: '16px',
-        width: '200px',
-        flexShrink: 0,
-        zIndex: 1,
-        position: 'relative',
-        animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
-      }}>
+<aside className="flex-shrink-0 flex flex-col w-64 p-4 bg-ally-card border-r border-ally-border" style={{
+          zIndex: 1,
+          position: 'relative',
+          animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
+        }}>
         {/* Search Input */}
         <SearchInputWithSuggestions
           value={query}
@@ -121,67 +116,47 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
 
         {/* Tag Filter */}
         <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
+          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
             Tag
           </div>
           <div className="flex flex-wrap gap-2">
             {(['all', 'component', 'finished', 'radiant', 'artifact', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setTagFilter(tag)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: tagFilter === tag ? '1px solid #35c3e740' : '1px solid #2a2a2a',
-                  background: tagFilter === tag ? '#35c3e710' : 'transparent',
-                  color: tagFilter === tag ? '#35c3e7' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tag}
-              </button>
+                <button
+                  key={tag}
+                  onClick={() => setTagFilter(tag)}
+                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tagFilter === tag ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
+                >
+                  {tag}
+                </button>
             ))}
           </div>
         </div>
 
         {/* Tier Filter */}
         <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
+          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
             Tier
           </div>
           <div className="flex flex-wrap gap-2">
             {(['all', 'S', 'A', 'B', 'C'] as const).map((tier) => (
-              <button
-                key={tier}
-                onClick={() => setTierFilter(tier)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: tierFilter === tier ? '1px solid #35c3e740' : '1px solid #2a2a2a',
-                  background: tierFilter === tier ? '#35c3e710' : 'transparent',
-                  color: tierFilter === tier ? '#35c3e7' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tier}
-              </button>
+                <button
+                  key={tier}
+                  onClick={() => setTierFilter(tier)}
+                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tierFilter === tier ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
+                >
+                  {tier}
+                </button>
             ))}
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Right Content */}
-      <div className="flex-1 overflow-y-auto" style={{
-        background: C.content,
-        padding: '16px',
+      <div className="flex-1 overflow-y-auto bg-ally-bg p-4" style={{
         animation: 'contentEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both',
       }}>
         <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="items" />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {filtered.map((item, index) => (
             <ItemCard
               key={item.apiName}
@@ -232,13 +207,8 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
 
   return (
     <div
-      className="relative overflow-hidden cursor-pointer"
+      className="relative overflow-hidden cursor-pointer bg-ally-card border border-ally-border rounded-card p-3 transition-all"
       style={{
-        background: C.surface,
-        border: `1px solid ${C.border}`,
-        borderRadius: '10px',
-        padding: '12px',
-        transition: 'all 0.15s ease',
         animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
       }}
       onClick={onClick}

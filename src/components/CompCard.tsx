@@ -12,11 +12,13 @@ interface CompCardProps {
   comp: MetaComp & { tier?: string; winRate?: number; pickRate?: number; top4Rate?: number; avgPlace?: number }
 }
 
-const TIER_COLORS: Record<string, string> = {
-  S: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40 shadow-[0_0_8px_rgba(234,179,8,0.2)]',
-  A: 'bg-green-500/20 text-green-400 border-green-500/40 shadow-[0_0_8px_rgba(34,197,94,0.2)]',
-  B: 'bg-blue-500/20 text-blue-400 border-blue-500/40 shadow-[0_0_8px_rgba(59,130,246,0.2)]',
-  C: 'bg-neutral-500/20 text-neutral-400 border-neutral-500/40 shadow-[0_0_8px_rgba(115,115,115,0.2)]',
+// Map tier to token‑based colour classes (using the global ally accent)
+const COMP_TIER_COLORS: Record<string, string> = {
+  S: 'bg-ally-accent/20 text-ally-accent border border-ally-accent',
+  A: 'bg-ally-accent/25 text-ally-accent border border-ally-accent',
+  B: 'bg-ally-accent/15 text-ally-accent border border-ally-accent',
+  C: 'bg-ally-accent/10 text-ally-accent border border-ally-accent',
+  D: 'bg-ally-accent/5 text-ally-accent border border-ally-accent',
 }
 
 /**
@@ -27,10 +29,10 @@ const TIER_COLORS: Record<string, string> = {
 export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, onImport, onOverlayToggle }: CompCardProps) {
   const [expanded, setExpanded] = useState(false)
   const tier = comp.tier ?? 'B'
-  const tierCls = TIER_COLORS[tier] ?? TIER_COLORS.C
+  const tierCls = COMP_TIER_COLORS[tier] ?? COMP_TIER_COLORS.C
 
   return (
-    <div className="w-full bg-ally-card border border-ally-border rounded-lg p-4 shadow-card hover:shadow-cardHover transition-all duration-300">
+    <div className="w-full bg-ally-surface0 border border-ally-border rounded-card p-3 shadow-card hover:shadow-cardHover hover:border-ally-accent transition-colors duration-300">
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center gap-4 p-0 text-left hover:bg-ally-hover transition-colors"

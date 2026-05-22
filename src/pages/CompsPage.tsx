@@ -41,13 +41,13 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
       <CompFilters tier={compTierFilter} setTier={setCompTierFilter} />
 
       {/* Main content */}
-      <div className="flex flex-col gap-4 flex-1">
+      <div className="flex flex-col gap-4 flex-1 overflow-y-auto bg-ally-bg p-4">
         {/* Stat cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {['Win Rate', 'Avg Placement', 'Games Played', 'Top 4 Rate'].map((label, i) => (
             <div key={label}>
               {loading ? (
-                <div className="bg-ally-card border border-ally-border rounded-xl p-4 shadow-card">
+                <div className="bg-ally-surface0 border border-ally-border rounded-xl p-4 shadow-card">
                   {/* Sub‑label skeleton */}
                   <Skeleton variant="rect" style={{ width: 80, height: 12, marginBottom: 4, borderRadius: 4 }} />
                   {/* Value skeleton */}
@@ -61,9 +61,9 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
         </div>
 
         {/* Meta Compositions */}
-        <div className="text-[11px] uppercase tracking-widest text-white mb-4">Meta Comps</div>
+        <div className="text-xs uppercase tracking-widest text-ally-muted mb-4">Meta Comps</div>
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {[1, 2, 3].map((k) => (
               <Skeleton
                 key={k}
@@ -73,7 +73,7 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {sortedMetaComps
               .filter(({ tier }) => compTierFilter === 'All' || tier === compTierFilter)
               .map(({ comp, tier }) => (

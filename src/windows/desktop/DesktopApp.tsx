@@ -12,7 +12,7 @@ import { CompsPage } from '@/pages/CompsPage';
 import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
-import { TokenReference } from '@/pages/TokenReference';
+
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
@@ -55,6 +55,7 @@ const NAV_TAB_DEFINITIONS = [
       </svg>
     ),
   },
+
   {
     id: 'items',
     label: 'Items',
@@ -865,9 +866,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
               godFilter={godBoonGodFilter}
               setGodFilter={setGodBoonGodFilter}
             />
-          ) : activePage === 'tokens' ? (
-            <TokenReference />
-          ) : activePage === 'settings' ? (
+            ) : activePage === 'settings' ? (
             <Settings />
           ) : (
             <div className="flex items-center justify-center h-full">
