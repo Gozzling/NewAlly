@@ -23,12 +23,26 @@ export function validateRegion(region: string): string {
 }
 
 export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
-    throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
+  if (!gameName || gameName.length > 16 || /[\x00-\x1F\x7F]/.test(gameName)) {
+    throw new RiotError("Invalid gameName format", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
-    throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
+  if (!tagLine || tagLine.length > 5 || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid tagLine format", "BAD_REQUEST", 400);
   }
+}
+
+export function validateSummonerName(name: string): string {
+  const n = name.trim();
+  if (!n || n.length > 16 || /[\x00-\x1F\x7F]/.test(n)) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  return n;
+}
+
+export function validateCount(count: unknown, max = 50): number {
+  const val = parseInt(String(count), 10);
+  if (isNaN(val)) return 20;
+  return Math.min(Math.max(val, 1), max);
 }
 
 export function validatePuuid(puuid: string): void {
