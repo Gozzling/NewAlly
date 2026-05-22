@@ -16,22 +16,23 @@ export type {
   TFTAugmentTier,
 } from '@/types/tftStaticData'
 
-function resolveRuntimeSet(gameData: ReturnType<typeof useAppStore.getState>['gameData']): TFTSetData {
-  if (
+export function resolveTFTGameData(gameData: GameDataState): TFTSetData {
+  const hasRuntimeRows =
     gameData.champions.length > 0 ||
     gameData.traits.length > 0 ||
     gameData.items.length > 0 ||
     gameData.augments.length > 0
-  ) {
-    return {
-      setNumber: gameData.setNumber,
-      champions: gameData.champions,
-      traits: gameData.traits,
-      items: gameData.items,
-      augments: gameData.augments,
-    }
+
+  if (!hasRuntimeRows) return getFallbackSetData()
+
+  const fallback = getFallbackSetData()
+  return {
+    setNumber: gameData.setNumber || fallback.setNumber,
+    champions: gameData.champions.length > 0 ? gameData.champions : fallback.champions,
+    traits: gameData.traits.length > 0 ? gameData.traits : fallback.traits,
+    items: gameData.items.length > 0 ? gameData.items : fallback.items,
+    augments: gameData.augments.length > 0 ? gameData.augments : fallback.augments,
   }
-  return getFallbackSetData()
 }
 
 /**
@@ -66,7 +67,7 @@ export function useTFTGameData(): TFTSetData & {
   const isLoading = useAppStore((s) => s.gameData.isLoading)
 
   return useMemo(() => {
-    const runtime = resolveRuntimeSet(gameData)
+    const runtime = resolveTFTGameData(gameData)
     return { ...runtime, source, isLoading }
   }, [
     gameData.setNumber,
