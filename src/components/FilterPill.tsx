@@ -8,6 +8,8 @@ export interface FilterPillProps {
   tone?: 'default' | 'compact'
   /** Skip forced uppercase (mixed-case augment tags, item tags, trait types). */
   preserveCase?: boolean
+  /** Accessible label for screen readers. */
+  'aria-label'?: string
 }
 
 /**
@@ -20,6 +22,7 @@ export const FilterPill = memo(function FilterPill({
   className = '',
   tone = 'default',
   preserveCase = false,
+  'aria-label': ariaLabel,
 }: FilterPillProps) {
   const pad = tone === 'compact' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px]'
   const caseCls = preserveCase ? 'capitalize tracking-tight' : 'uppercase tracking-wide'
@@ -27,6 +30,8 @@ export const FilterPill = memo(function FilterPill({
     <button
       type="button"
       onClick={onClick}
+      aria-label={ariaLabel}
+      aria-pressed={selected}
       className={[
         'rounded-md font-display transition-all duration-150',
         caseCls,
