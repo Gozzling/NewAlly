@@ -1,6 +1,75 @@
 import { describe, it, expect } from 'vitest'
-import { transformAugments, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
+import { transformAugments, transformItems, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
 import { formatTftText } from '@/utils/formatTftText'
+
+describe('transformItems', () => {
+  const itemsIcon = 'ASSETS/Maps/TFT/Icons/Items/TFT_Item_DebugFirstHit.TFT_Set17.tex'
+
+  it('excludes debug tools and augment encounter rows mis-tagged as items', () => {
+    const itemsByApi = new Map([
+      [
+        'TFT_Item_DebugFirstHit',
+        {
+          apiName: 'TFT_Item_DebugFirstHit',
+          name: 'Ace',
+          icon: itemsIcon,
+          desc: 'Debug damage.',
+        },
+      ],
+      [
+        'TFT_Augment_GrowingUp_SkipOption',
+        {
+          apiName: 'TFT_Augment_GrowingUp_SkipOption',
+          name: 'All Done<br><tftitemrules>Stop transforming, and allow me to star up</tftitemrules>',
+          icon: itemsIcon,
+          desc: '',
+        },
+      ],
+      [
+        'TFT_Augment_Changeling_GlamourItemTier1',
+        {
+          apiName: 'TFT_Augment_Changeling_GlamourItemTier1',
+          name: 'Changing Glamour',
+          icon: itemsIcon,
+          desc: 'Transform changeling.',
+          tags: ['Consumable'],
+        },
+      ],
+      [
+        'TFT_Item_Deathblade',
+        {
+          apiName: 'TFT_Item_Deathblade',
+          name: 'Deathblade',
+          icon: itemsIcon,
+          desc: 'Deal bonus damage.',
+        },
+      ],
+      [
+        'TFT_Consumable_ItemReroller',
+        {
+          apiName: 'TFT_Consumable_ItemReroller',
+          name: 'Reforger',
+          icon: itemsIcon,
+          desc: 'Reforge items.',
+          tags: ['Consumable'],
+        },
+      ],
+    ])
+
+    const out = transformItems(
+      [
+        'TFT_Item_DebugFirstHit',
+        'TFT_Augment_GrowingUp_SkipOption',
+        'TFT_Augment_Changeling_GlamourItemTier1',
+        'TFT_Item_Deathblade',
+        'TFT_Consumable_ItemReroller',
+      ],
+      itemsByApi,
+    )
+
+    expect(out.map((i) => i.name).sort()).toEqual(['Deathblade', 'Reforger'])
+  })
+})
 
 describe('transformSetAugmentsFromCdn', () => {
   function row(

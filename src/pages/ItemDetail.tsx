@@ -3,17 +3,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { UnitPortrait } from '@/components/UnitPortrait'
 import { itemPortraitUrls } from '@/utils/iconResolver'
 import { IconWithFallback } from '@/components/IconWithFallback'
-
-/* ─── Design tokens ─── */
-const C = {
-  bg:         '#181818',
-  surface:    'var(--color-ally-card)',
-  border:     '#2a2a2a',
-  accent:     'var(--color-ally-accent)',
-  accentDim:  'color-mix(in srgb, var(--color-ally-accent) 14%, transparent)',
-  text:       '#ffffff',
-  muted:      '#a1a1a1',
-}
+import { GUIDE_COLORS as C } from '@/lib/guideTokens'
 
 const TIER_COLORS: Record<string, { text: string; bg: string; border: string; hover: string }> = {
   S: { text: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.2)', hover: '#fbbf24' },
@@ -218,7 +208,7 @@ export function ItemDetail({ itemName, onBack, embedded = false }: ItemDetailPro
           >
             <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: C.muted, marginBottom: '12px' }}>Best On</div>
             {item.bestOn.length === 0 ? (
-              <div style={{ fontSize: '13px', color: '#555' }}>—</div>
+              <div style={{ fontSize: '13px', color: 'var(--color-ally-inactive)' }}>—</div>
             ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {item.bestOn.map((unit) => (

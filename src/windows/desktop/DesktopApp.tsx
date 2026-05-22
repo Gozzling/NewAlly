@@ -12,7 +12,6 @@ import { CompsPage } from '@/pages/CompsPage';
 import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
-import { TokenReference } from '@/pages/TokenReference';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
@@ -137,23 +136,7 @@ const NAV_TAB_DEFINITIONS = [
   },
 ];
 
-/** Dev-only design token reference — hidden in production builds. */
-const TOKENS_TAB = {
-  id: 'tokens',
-  label: 'Tokens',
-  icon: (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-      <path d="M12 2l4 8h-8l4-8z" />
-      <circle cx="12" cy="14" r="4" />
-    </svg>
-  ),
-};
-
-const NAV_TABS = [
-  ...NAV_TAB_DEFINITIONS.slice(0, 2),
-  ...(import.meta.env.DEV ? [TOKENS_TAB] : []),
-  ...NAV_TAB_DEFINITIONS.slice(2),
-];
+const NAV_TABS = NAV_TAB_DEFINITIONS;
 
 /* ─── In Game Page ─── */
 function InGamePage() {
@@ -283,7 +266,7 @@ function InGamePage() {
       {gameData && !showingDemo && (
         <div style={{
           background: 'var(--color-ally-card)',
-          border: '1px solid #1a1a1a',
+          border: '1px solid var(--color-ally-border)',
           borderRadius: '8px',
           padding: '12px',
           marginBottom: '16px',
@@ -292,14 +275,14 @@ function InGamePage() {
           alignItems: 'center',
         }}>
           <div>
-            <div style={{ fontSize: '11px', color: '#a1a1a1', marginBottom: '4px' }}>Game Mode</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-ally-muted)', marginBottom: '4px' }}>Game Mode</div>
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'white' }}>
               {getGameMode((gameData as any).gameQueueConfigId)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '11px', color: '#a1a1a1', marginBottom: '4px' }}>Game Length</div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: '#35c3e7' }}>
+            <div style={{ fontSize: '11px', color: 'var(--color-ally-muted)', marginBottom: '4px' }}>Game Length</div>
+            <div className="font-display text-sm font-bold text-ally-accent">
               {formatGameLength(gameLength)}
             </div>
           </div>
@@ -316,12 +299,12 @@ function InGamePage() {
           wrapperClassName="flex-1"
           inputStyle={{
             width: '100%',
-            background: '#1a1a1a',
-            border: '1px solid #1a1a1a',
+            background: 'var(--color-ally-elevated)',
+            border: '1px solid var(--color-ally-border)',
             borderRadius: '6px',
             padding: '8px 12px',
             fontSize: '13px',
-            color: 'white',
+            color: 'var(--color-ally-text)',
             outline: 'none',
             boxSizing: 'border-box',
           }}
@@ -330,12 +313,12 @@ function InGamePage() {
           value={region}
           onChange={(e) => setRegion(e.target.value)}
           style={{
-            background: '#1a1a1a',
-            border: '1px solid #1a1a1a',
+            background: 'var(--color-ally-elevated)',
+            border: '1px solid var(--color-ally-border)',
             borderRadius: '6px',
             padding: '8px 12px',
             fontSize: '13px',
-            color: 'white',
+            color: 'var(--color-ally-text)',
             outline: 'none',
           }}
         >
@@ -346,16 +329,8 @@ function InGamePage() {
         </select>
         <button
           onClick={handleSearch}
-          style={{
-            background: '#35c3e7',
-            border: 'none',
-            borderRadius: '6px',
-            padding: '8px 16px',
-            fontSize: '13px',
-            color: 'white',
-            cursor: 'pointer',
-            fontWeight: 600,
-          }}
+          className="rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 ally-transition-filter"
+          style={{ border: 'none', cursor: 'pointer' }}
         >
           Search
         </button>
@@ -384,7 +359,7 @@ function InGamePage() {
               key={i}
               style={{
                 background: 'var(--color-ally-card)',
-                border: '1px solid #1a1a1a',
+                border: '1px solid var(--color-ally-border)',
                 borderRadius: '10px',
                 padding: '12px',
                 transition: 'all 0.15s ease',
@@ -394,11 +369,11 @@ function InGamePage() {
                 alignItems: 'center',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#35c3e730'
+                e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--color-ally-accent) 30%, transparent)'
                 e.currentTarget.style.transform = 'translateY(-1px)'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#1a1a1a'
+                e.currentTarget.style.borderColor = 'var(--color-ally-border)'
                 e.currentTarget.style.transform = 'translateY(0)'
               }}
             >
@@ -407,8 +382,8 @@ function InGamePage() {
                   width: '40px',
                   height: '40px',
                   borderRadius: '50%',
-                  background: '#1a1a1a',
-                  border: '2px solid #1a1a1a',
+                  background: 'var(--color-ally-elevated)',
+                  border: '2px solid var(--color-ally-border)',
                   overflow: 'hidden',
                   flexShrink: 0,
                 }}
@@ -424,7 +399,7 @@ function InGamePage() {
                 <div style={{ fontSize: '13px', fontWeight: 700, color: 'white', marginBottom: '2px' }}>
                   {player.name}
                 </div>
-                <div style={{ fontSize: '11px', color: '#a1a1a1', marginBottom: '6px' }}>{player.rank} · {player.lp} LP</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-ally-muted)', marginBottom: '6px' }}>{player.rank} · {player.lp} LP</div>
                 <div style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}>
                   {player.recentPlacements.length > 0 ? player.recentPlacements.map((place, j) => (
                     <div
@@ -445,14 +420,14 @@ function InGamePage() {
                       {place}
                     </div>
                   )) : (
-                    <div style={{ fontSize: '10px', color: '#555' }}>Fetching stats...</div>
+                    <div style={{ fontSize: '10px', color: 'var(--color-ally-inactive)' }}>Fetching stats...</div>
                   )}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: '11px', color: '#a1a1a1' }}>
+                  <div className="text-[11px] text-ally-muted">
                     Avg: <span style={{ color: 'white', fontWeight: 600 }}>{player.avgPlace > 0 ? player.avgPlace.toFixed(1) : '-'}</span>
                   </div>
-                  <div style={{ fontSize: '11px', color: '#35c3e7', fontWeight: 600 }}>
+                  <div className="text-xs font-semibold text-ally-accent">
                     {player.predictedComp}
                   </div>
                 </div>
@@ -466,7 +441,7 @@ function InGamePage() {
           alignItems: 'center',
           justifyContent: 'center',
           height: '200px',
-          color: '#a1a1a1',
+          color: 'var(--color-ally-muted)',
           fontSize: '14px',
         }}>
           Not currently in a TFT game
@@ -516,9 +491,6 @@ export function DesktopApp() {
   // God Boons Guide filters
   const [godBoonQuery, setGodBoonQuery] = useState('');
   const [godBoonGodFilter, setGodBoonGodFilter] = useState('all');
-  // Comp filters state
-  const [compTierFilter, setCompTierFilter] = useState('All');
-
   const headerTypewriterWords = useMemo(() => {
     const items = Object.keys(ITEM_RECIPES)
     const summoners = [...EXAMPLE_SUMMONERS]
@@ -616,21 +588,21 @@ export function DesktopApp() {
         .custom-scrollbar {
           direction: ltr;
           scrollbar-width: thin;
-          scrollbar-color: #2a2a2a #0e0e0e;
+          scrollbar-color: var(--color-ally-border) var(--color-ally-bg);
         }
         .custom-scrollbar::-webkit-scrollbar {
           width: 8px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: #0e0e0e;
+          background: var(--color-ally-bg);
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #2a2a2a;
+          background: var(--color-ally-border);
           border-radius: 4px;
-          border: 1px solid #1a1a1a;
+          border: 1px solid var(--color-ally-elevated);
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #35c3e7;
+          background: var(--color-ally-accent);
         }
         .filter-sidebar-enter {
           animation: slideInLeft 250ms cubic-bezier(0.25, 1, 0.5, 1);
@@ -651,17 +623,17 @@ export function DesktopApp() {
           to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[#0d0d0d] font-sans text-white" style={{ '--color-ally-accent': accentColor } as React.CSSProperties}>
+      <div className="flex h-full w-full flex-col overflow-hidden bg-ally-bg font-sans text-ally-text" style={{ '--color-ally-accent': accentColor } as React.CSSProperties}>
       {/* Top Bar */}
       <div
-        className="h-12 bg-[#111111] flex items-center px-4 flex-shrink-0 relative"
+        className="h-12 bg-ally-chrome flex items-center px-4 flex-shrink-0 relative"
         style={{ WebkitAppRegion: 'drag', boxShadow: 'inset 0 -1px 2px rgba(0,0,0,0.3)' } as Record<string, string>}
       >
         {/* Left: ALLY Logo */}
         <div className="absolute" style={{ left: '19px', WebkitAppRegion: 'no-drag' } as Record<string, string>}>
           <svg viewBox="0 0 70 70" fill="none" className="h-5 w-auto">
-            <path d="M35 0L67 62.5H49.5L37 30L17 62.5H2" stroke="#35c3e7" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" />
-            <line x1="12" y1="43.75" x2="49.5" y2="43.75" stroke="#35c3e7" strokeWidth="7" />
+            <path d="M35 0L67 62.5H49.5L37 30L17 62.5H2" className="stroke-ally-accent" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" />
+            <line x1="12" y1="43.75" x2="49.5" y2="43.75" className="stroke-ally-accent" strokeWidth="7" />
           </svg>
         </div>
 
@@ -676,7 +648,7 @@ export function DesktopApp() {
             onSuggestionPick={handleGlobalSearchPick}
             listZIndex={200}
             wrapperClassName="w-64"
-            inputClassName="bg-[#1a1a1a] border-none rounded-lg px-3 py-1.5 text-[13px] text-white placeholder:text-[#555] outline-none w-full transition-colors focus-visible:ring-2 focus-visible:ring-[#35c3e7]"
+            inputClassName="bg-ally-elevated border-none rounded-lg px-3 py-1.5 text-[13px] text-ally-text placeholder:text-ally-inactive outline-none w-full transition-colors focus-visible:ring-2 focus-visible:ring-ally-accent"
             inputStyle={{ boxShadow: 'inset 1px 1px 2px rgba(0,0,0,0.5), inset -1px -1px 2px rgba(255,255,255,0.05)' }}
           />
         </div>
@@ -684,14 +656,14 @@ export function DesktopApp() {
         {/* Right: Icons + Window Controls */}
         <div className="ml-auto flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as Record<string, string>}>
           {/* Discord */}
-          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#35c3e7] transition-all duration-200">
+          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-elevated hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ally-accent ally-transition-filter">
             <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
               <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.878.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.878.076.076 0 0 0-.04.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.069-2.157-2.38 0-1.312.956-2.38 2.157-2.38 1.21 0 2.176 1.068 2.157 2.38 0 1.312-.956 2.38-2.157 2.38zm7.975 0c-1.183 0-2.157-1.069-2.157-2.38 0-1.312.955-2.38 2.157-2.38 1.21 0 2.176 1.068 2.157 2.38 0 1.312-.946 2.38-2.157 2.38z"/>
             </svg>
           </button>
 
           {/* Notifications */}
-          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#35c3e7] transition-all duration-200">
+          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-elevated hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ally-accent ally-transition-filter">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -702,7 +674,7 @@ export function DesktopApp() {
           <div className="relative">
             <button
               onClick={() => setSettingsOpen(!settingsOpen)}
-className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#35c3e7] transition-all duration-200"
+className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-elevated hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ally-accent ally-transition-filter"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
                 <circle cx="12" cy="12" r="3" />
@@ -712,27 +684,27 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
 
             {/* Settings Dropdown */}
             {settingsOpen && (
-              <div className="absolute right-0 top-10 w-56 bg-[#1a1a1a] rounded-lg p-4 z-50" style={{ boxShadow: '0 4px 20px rgba(0,0,0,0.5), inset 1px 1px 2px rgba(255,255,255,0.03), inset -1px -1px 2px rgba(0,0,0,0.3)' }}>
-                <div className="text-white text-sm">Settings</div>
+              <div className="absolute right-0 top-10 w-56 bg-ally-elevated border border-ally-border rounded-lg p-4 z-50 shadow-card">
+                <div className="text-ally-text text-sm">Settings</div>
               </div>
             )}
           </div>
 
           {/* Divider */}
-          <div className="w-px h-5 bg-[#1a1a1a] mx-1" />
+          <div className="w-px h-5 bg-ally-elevated mx-1" />
 
           {/* Window Controls */}
-          <button onClick={handleMinimize} className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#35c3e7] transition-all duration-200">
+          <button onClick={handleMinimize} className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-elevated hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ally-accent ally-transition-filter">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
           </button>
-          <button onClick={handleMaximize} className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#35c3e7] transition-all duration-200">
+          <button onClick={handleMaximize} className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-elevated hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ally-accent ally-transition-filter">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
             </svg>
           </button>
-          <button onClick={handleClose} className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-red-500/20 hover:text-red-400 transition-colors">
+          <button onClick={handleClose} className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text hover:bg-ally-error/20 hover:text-ally-error ally-transition-filter">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
@@ -744,7 +716,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
       {/* Body */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Icon Sidebar */}
-        <div className="w-14 bg-[#111111] flex flex-col items-center py-3 gap-1 flex-shrink-0" style={{ boxShadow: 'inset -1px 0 2px rgba(0,0,0,0.3)' }}>
+        <div className="w-14 bg-ally-chrome flex flex-col items-center py-3 gap-1 flex-shrink-0 border-r border-ally-border">
           {NAV_TABS.map((tab) => (
             <div key={tab.id} className="relative group">
               <button
@@ -752,15 +724,15 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
                   setActivePage(tab.id)
                   setSelectedUnitId(null)
                 }}
-                className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#35c3e7] hover:shadow-lg ${
+                className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
-                    ? 'bg-[#1a1a1a] text-white'
-                    : 'text-white hover:bg-[#1a1a1a] hover:text-white hover:scale-105'
+                    ? 'bg-ally-elevated text-ally-text'
+                    : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
                 }`}
               >
                 {tab.icon}
               </button>
-              <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-[#1a1a1a] text-white text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50" style={{ boxShadow: 'inset 1px 1px 2px rgba(255,255,255,0.05), inset -1px -1px 2px rgba(0,0,0,0.4)' }}>
+              <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-ally-elevated border border-ally-border text-ally-text text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-card">
                 {tab.label}
               </div>
             </div>
@@ -770,10 +742,10 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
           <div className="relative group">
             <button
               onClick={() => setActivePage('settings')}
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#35c3e7] hover:shadow-lg ${
+              className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                 activePage === 'settings'
-                  ? 'bg-[#1a1a1a] text-white'
-                  : 'text-white hover:bg-[#1a1a1a] hover:text-white hover:scale-105'
+                  ? 'bg-ally-elevated text-ally-text'
+                  : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
               }`}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -781,34 +753,34 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
               </svg>
             </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-[#1a1a1a] text-white text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50" style={{ boxShadow: 'inset 1px 1px 2px rgba(255,255,255,0.05), inset -1px -1px 2px rgba(0,0,0,0.4)' }}>
+            <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-ally-elevated border border-ally-border text-ally-text text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-card">
               Settings
             </div>
           </div>
           {/* Profile */}
           <div className="relative group">
-            <button className="w-10 h-10 rounded-lg flex items-center justify-center text-white hover:bg-[#1a1a1a] hover:text-white transition-colors">
+            <button className="w-10 h-10 rounded-lg flex items-center justify-center text-ally-muted hover:bg-ally-elevated hover:text-ally-text ally-transition-filter">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
             </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-[#1a1a1a] text-white text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50" style={{ boxShadow: 'inset 1px 1px 2px rgba(255,255,255,0.05), inset -1px -1px 2px rgba(0,0,0,0.4)' }}>
+            <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-ally-elevated border border-ally-border text-ally-text text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-card">
               Profile
             </div>
           </div>
         </div>
 
         {/* Page Content */}
-        <div key={activePage} className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#0d0d0d] custom-scrollbar ${
-          ['units','traits','items','augments','god-boons','team-builder','match-history'].includes(activePage)
+        <div key={activePage} className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-ally-bg custom-scrollbar ${
+          ['comps','units','traits','items','augments','god-boons','team-builder','match-history'].includes(activePage)
             ? ''
             : 'px-8 py-6'
         }`} style={{animation:'fadeIn 0.15s ease'}}>
           {activePage === 'in-game' ? (
             <InGamePage />
           ) : activePage === 'comps' ? (
-            <CompsPage compTierFilter={compTierFilter} setCompTierFilter={setCompTierFilter} />
+            <CompsPage onNavigate={setActivePage} />
           ) : activePage === 'items' ? (
             <ItemsGuide
               query={itemQuery}
@@ -865,8 +837,6 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
               godFilter={godBoonGodFilter}
               setGodFilter={setGodBoonGodFilter}
             />
-          ) : activePage === 'tokens' ? (
-            <TokenReference />
           ) : activePage === 'settings' ? (
             <Settings />
           ) : (

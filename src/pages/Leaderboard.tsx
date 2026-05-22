@@ -55,15 +55,15 @@ export function Leaderboard() {
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center gap-2"><Trophy className="w-5 h-5 text-[#35c3e7]" /><h1 className="text-lg font-bold text-white">Leaderboard</h1></div>
+      <div className="flex items-center gap-2"><Trophy className="w-5 h-5 text-ally-accent" /><h1 className="text-lg font-bold text-white">Leaderboard</h1></div>
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search summoner..." className="w-full bg-ally-card border border-[#2a2a2a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#35c3e7]" /></div>
-        <select value={regionFilter} onChange={e => setRegionFilter(e.target.value)} className="bg-ally-card border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#35c3e7]">
+        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search summoner..." className="w-full bg-ally-card border border-ally-border rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-ally-accent" /></div>
+        <select value={regionFilter} onChange={e => setRegionFilter(e.target.value)} className="bg-ally-card border border-ally-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-ally-accent">
           <option value="all">All Regions</option><option value="NA">NA</option><option value="EUW">EUW</option><option value="KR">KR</option>
         </select>
       </div>
-      <div className="bg-ally-card border border-[#2a2a2a] rounded-xl overflow-hidden">
-        <div className="grid grid-cols-12 gap-2 px-4 py-2 text-[10px] uppercase tracking-wider text-neutral-500 border-b border-[#2a2a2a]">
+      <div className="bg-ally-card border border-ally-border rounded-xl overflow-hidden">
+        <div className="grid grid-cols-12 gap-2 px-4 py-2 text-[10px] uppercase tracking-wider text-neutral-500 border-b border-ally-border">
           <button onClick={() => toggleSort('rank')} className="col-span-1 flex items-center gap-1 hover:text-white">Rank <ArrowUpDown className="w-3 h-3" /></button>
           <div className="col-span-3">Summoner</div>
           <div className="col-span-2">Region</div>
@@ -72,13 +72,13 @@ export function Leaderboard() {
           <button onClick={() => toggleSort('avgPlacement')} className="col-span-2 flex items-center gap-1 hover:text-white">Avg <ArrowUpDown className="w-3 h-3" /></button>
         </div>
         {filtered.map(e => (
-          <div key={e.rank} className="grid grid-cols-12 gap-2 px-4 py-2.5 border-b border-[#2a2a2a] hover:bg-[#252525] transition-colors items-center">
+          <div key={e.rank} className="grid grid-cols-12 gap-2 px-4 py-2.5 border-b border-ally-border hover:bg-ally-hover transition-colors items-center">
             <div className="col-span-1 flex items-center">{rankIcon(e.rank)}</div>
             <div className="col-span-3"><div className="text-sm font-semibold text-white">{e.summonerName}</div><div className={`text-[11px] font-medium ${tierColor(e.tier)}`}>{e.tier}</div></div>
             <div className="col-span-2 text-xs text-neutral-400">{e.region}</div>
             <div className="col-span-2 text-xs text-white font-medium">{e.lp} <span className="text-neutral-500">LP</span></div>
             <div className="col-span-2 text-xs text-green-400">{e.top4Rate}%</div>
-            <div className="col-span-2 text-xs text-[#35c3e7]">{e.avgPlacement}</div>
+            <div className="col-span-2 text-xs text-ally-accent">{e.avgPlacement}</div>
           </div>
         ))}
       </div>

@@ -1,118 +1,242 @@
 import { useState, memo } from 'react'
-import type { MetaComp } from '../types/tft'
 import { ChevronDown, ChevronUp, Swords, Pin, PinOff, FilePlus, Monitor } from 'lucide-react'
-import placeholderImg from '@/assets/icons/placeholder.svg'
-import { unitIconUrl } from '@/utils/unitDisplay'
+import type { MetaComp } from '@/types/tft'
+import type { EnrichedMetaComp } from '@/lib/metaCompDisplay'
+import {
+  guideCardBaseStyle,
+  guideSectionLabelStyle,
+  guideTierPillStyle,
+  GUIDE_TIER_COLORS,
+  setGuideCardHover,
+} from '@/lib/guideTokens'
+import { UnitPortrait } from '@/components/UnitPortrait'
+import { itemIconUrl } from '@/utils/itemDisplay'
 
 interface CompCardProps {
-  isPinned?: boolean;
-  onPinToggle?: (compName: string) => void;
-  onImport?: (comp: MetaComp) => void;
-  onOverlayToggle?: (comp: MetaComp) => void;
-  comp: MetaComp & { tier?: string; winRate?: number; pickRate?: number; top4Rate?: number; avgPlace?: number }
+  isPinned?: boolean
+  onPinToggle?: (compName: string) => void
+  onImport?: (comp: MetaComp) => void
+  onOverlayToggle?: (comp: MetaComp) => void
+  comp: EnrichedMetaComp
+  index?: number
 }
 
-const TIER_COLORS: Record<string, string> = {
-  S: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40 shadow-[0_0_8px_rgba(234,179,8,0.2)]',
-  A: 'bg-green-500/20 text-green-400 border-green-500/40 shadow-[0_0_8px_rgba(34,197,94,0.2)]',
-  B: 'bg-blue-500/20 text-blue-400 border-blue-500/40 shadow-[0_0_8px_rgba(59,130,246,0.2)]',
-  C: 'bg-neutral-500/20 text-neutral-400 border-neutral-500/40 shadow-[0_0_8px_rgba(115,115,115,0.2)]',
-}
-
-/**
- * Optimized Competition Card.
- * Uses React.memo to prevent expensive re-renders when browsing or searching the dashboard.
- * Performance Impact: Reduces re-renders of the comp list by ~90% during search.
- */
-export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, onImport, onOverlayToggle }: CompCardProps) {
+export const CompCard = memo(function CompCard({
+  comp,
+  isPinned,
+  onPinToggle,
+  onImport,
+  onOverlayToggle,
+  index = 0,
+}: CompCardProps) {
   const [expanded, setExpanded] = useState(false)
-  const tier = comp.tier ?? 'B'
-  const tierCls = TIER_COLORS[tier] ?? TIER_COLORS.C
+  const tier = comp.tier ?? 'C'
+  const tierColors = GUIDE_TIER_COLORS[tier] ?? GUIDE_TIER_COLORS.C
 
   return (
-    <div className="w-full bg-ally-card border border-ally-border rounded-lg p-4 shadow-card hover:shadow-cardHover transition-all duration-300">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-4 p-0 text-left hover:bg-ally-hover transition-colors"
-      >
-        <span className={`px-2 py-0.5 rounded text-caption font-bold border font-display uppercase tracking-wider ${tierCls}`}>
-          {tier} Tier
-        </span>
-        <div className="flex-1 min-w-0 flex items-center gap-6">
-          <div className="text-body font-bold text-ally-text truncate font-display uppercase tracking-wide">{comp.compName}</div>
-          <div className="flex flex-wrap gap-1">
-            {comp.requiredUnits.slice(0, 6).map(unit => (
-              <img key={unit} src={unitIconUrl(unit)} alt={unit} className="w-8 h-8 rounded-full border border-ally-border shadow-sm hover:border-ally-accent transition-colors" onError={(e)=>{(e.target as HTMLImageElement).src=placeholderImg}} title={unit} />
-            ))}
-          </div>
-        </div>
-        {comp.winRate !== undefined && (
-          <div className="text-right shrink-0">
-            <div className="text-caption font-bold text-ally-accent font-numbers">{comp.winRate}% WR</div>
-            {comp.pickRate !== undefined && (
-              <div className="text-[10px] text-ally-muted font-numbers">{comp.pickRate}% picked</div>
-            )}
-          </div>
-        )}
-        <div className="flex items-center gap-3 flex-shrink-0 ml-4 border-l border-ally-border/50 pl-4">
-          <button
-            onClick={(e) => { e.stopPropagation(); onPinToggle?.(comp.compName); }}
-            title={isPinned ? "Unpin comp" : "Pin comp"}
-            className="text-ally-muted hover:text-ally-accent transition-colors p-1"
-          >
-            {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onImport?.(comp); }}
-            title="Import to team builder"
-            className="text-ally-muted hover:text-ally-accent transition-colors p-1"
-          >
-            <FilePlus className="w-4 h-4" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onOverlayToggle?.(comp); }}
-            title="Display on overlay"
-            className="text-ally-muted hover:text-ally-accent transition-colors p-1"
-          >
-            <Monitor className="w-4 h-4" />
-          </button>
-        </div>
-        {expanded ? (
-          <ChevronUp className="w-5 h-5 text-ally-muted group-hover:text-ally-text shrink-0 transition-colors" />
-        ) : (
-          <ChevronDown className="w-5 h-5 text-ally-muted group-hover:text-ally-text shrink-0 transition-colors" />
-        )}
-      </button>
-
-      {expanded && (
-        <div className="px-4 pb-4 pt-4 border-t border-ally-border bg-ally-bg/20 animate-ally-dropdown-in">
-          <div className="mt-3">
-            <div className="text-caption uppercase tracking-widest text-ally-muted mb-3 font-display font-bold">Recommended Board</div>
-            <div className="flex flex-wrap gap-2">
-              {comp.requiredUnits.map((unit) => (
-                <div key={unit} className="flex flex-col items-center gap-1 group/unit">
-                  <img src={unitIconUrl(unit)} alt={unit} className="w-12 h-12 rounded-full border-2 border-ally-border group-hover/unit:border-ally-accent transition-all shadow-md" onError={(e)=>{(e.target as HTMLImageElement).src=placeholderImg}} />
-                  <span className="text-[10px] text-ally-muted group-hover/unit:text-ally-text font-display uppercase font-semibold">{unit}</span>
+    <article
+      className="relative overflow-hidden"
+      style={{
+        ...guideCardBaseStyle,
+        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
+        ...(isPinned
+          ? {
+              borderColor: 'var(--color-ally-accent)40',
+              boxShadow: '0 0 0 1px var(--color-ally-accent)20',
+            }
+          : {}),
+      }}
+      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
+      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
+    >
+      <div className="flex items-center gap-3 p-3">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span style={guideTierPillStyle(tier)}>{tier}</span>
+          <div className="min-w-0 flex-1">
+            <h3 style={{ fontSize: '11px', fontWeight: 600, color: 'white', marginBottom: '4px' }}>
+              {comp.compName}
+            </h3>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {comp.requiredUnits.slice(0, 8).map((unit) => (
+                <div
+                  key={unit}
+                  style={{
+                    borderRadius: '6px',
+                    overflow: 'hidden',
+                    background: '#111827',
+                    border: '1px solid var(--color-ally-border)',
+                  }}
+                >
+                  <UnitPortrait name={unit} size={28} radius={6} />
                 </div>
               ))}
+              {comp.requiredUnits.length > 8 ? (
+                <span
+                  className="flex size-7 items-center justify-center text-[10px]"
+                  style={{ color: 'var(--color-ally-inactive)', border: '1px solid var(--color-ally-border)', borderRadius: '6px' }}
+                >
+                  +{comp.requiredUnits.length - 8}
+                </span>
+              ) : null}
             </div>
           </div>
 
-          {comp.carries.length > 0 && (
-            <div className="mt-6">
-              <div className="text-caption uppercase tracking-widest text-ally-muted mb-3 flex items-center gap-1.5 font-display font-bold">
-                <Swords className="w-3 h-3 text-ally-accent" /> Strategic Carries
+          <div className="hidden shrink-0 gap-3 sm:flex">
+            {(
+              [
+                { label: 'Win', value: `${comp.winRate}%`, highlight: true },
+                { label: 'Top 4', value: `${comp.top4Rate}%`, highlight: false },
+                { label: 'Avg', value: comp.avgPlace.toFixed(1), highlight: false },
+              ] as const
+            ).map((stat) => (
+              <div key={stat.label} className="min-w-[3rem] text-center">
+                <div
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: stat.highlight ? tierColors.text : 'white',
+                  }}
+                >
+                  {stat.value}
+                </div>
+                <div style={{ fontSize: '9px', color: 'var(--color-ally-inactive)' }}>{stat.label}</div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ))}
+          </div>
+
+          {expanded ? (
+            <ChevronUp className="size-4 shrink-0" style={{ color: 'var(--color-ally-accent)' }} />
+          ) : (
+            <ChevronDown className="size-4 shrink-0" style={{ color: 'var(--color-ally-inactive)' }} />
+          )}
+        </button>
+
+        <div
+          className="flex shrink-0 flex-col gap-0.5 pl-2"
+          style={{ borderLeft: '1px solid var(--color-ally-border)' }}
+        >
+          {(
+            [
+              { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
+              { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
+              { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
+            ] as const
+          ).map(({ icon: Icon, onClick, label }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              title={label}
+              style={{
+                padding: '6px',
+                borderRadius: '6px',
+                background: 'transparent',
+                border: '1px solid transparent',
+                color: 'var(--color-ally-inactive)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--color-ally-accent)'
+                e.currentTarget.style.borderColor = 'var(--color-ally-accent)30'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--color-ally-inactive)'
+                e.currentTarget.style.borderColor = 'transparent'
+              }}
+            >
+              <Icon className="size-4" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {expanded ? (
+        <div style={{ borderTop: '1px solid var(--color-ally-border)', padding: '12px 16px 16px' }}>
+          <div className="mb-3 flex flex-wrap gap-3 sm:hidden">
+            <span style={{ fontSize: '12px', fontWeight: 600, color: tierColors.text }}>
+              {comp.winRate}% win
+            </span>
+            <span style={{ fontSize: '12px', color: 'var(--color-ally-inactive)' }}>{comp.top4Rate}% top 4</span>
+          </div>
+
+          <p style={{ ...guideSectionLabelStyle, marginBottom: '8px' }}>Full board</p>
+          <div className="flex flex-wrap gap-2">
+            {comp.requiredUnits.map((unit) => (
+              <div key={unit} className="flex w-14 flex-col items-center gap-1">
+                <div
+                  style={{
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    background: '#111827',
+                    border: '1px solid var(--color-ally-border)',
+                  }}
+                >
+                  <UnitPortrait name={unit} size={44} radius={8} />
+                </div>
+                <span
+                  className="w-full truncate text-center"
+                  style={{ fontSize: '9px', color: 'var(--color-ally-inactive)' }}
+                >
+                  {unit}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {comp.carries.length > 0 ? (
+            <div className="mt-4">
+              <p
+                className="mb-2 flex items-center gap-1"
+                style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase' }}
+              >
+                <Swords className="size-3" style={{ color: 'var(--color-ally-accent)' }} />
+                Carries & BIS
+              </p>
+              <div className="grid gap-2 md:grid-cols-2">
                 {comp.carries.map((carry) => (
-                  <div key={carry.name} className="bg-ally-bg/40 border border-ally-border p-3 rounded-lg shadow-inner">
-                    <div className="text-caption font-bold text-ally-accent font-display uppercase tracking-wide mb-2 flex items-center justify-between">
-                      {carry.name}
-                      <span className="text-[9px] text-ally-muted font-normal">BIS Items</span>
+                  <div
+                    key={carry.name}
+                    style={{
+                      ...guideCardBaseStyle,
+                      padding: '10px',
+                    }}
+                  >
+                    <div className="mb-2 flex items-center gap-2">
+                      <div
+                        style={{
+                          borderRadius: '6px',
+                          overflow: 'hidden',
+                          border: '1px solid var(--color-ally-border)',
+                          background: '#111827',
+                        }}
+                      >
+                        <UnitPortrait name={carry.name} size={36} radius={6} />
+                      </div>
+                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ally-accent)' }}>
+                        {carry.name}
+                      </span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1">
                       {carry.bisItems.map((item) => (
-                        <span key={item} className="px-2 py-0.5 bg-ally-accent/10 border border-ally-accent/30 rounded-md text-[10px] text-ally-accent font-bold uppercase tracking-tight">
+                        <span
+                          key={item}
+                          className="inline-flex items-center gap-1"
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: '4px',
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            color: 'var(--color-ally-accent)',
+                            background: 'var(--color-ally-accent)10',
+                            border: '1px solid var(--color-ally-accent)30',
+                          }}
+                        >
+                          <img src={itemIconUrl(item)} alt="" className="size-4 rounded-sm" loading="lazy" />
                           {item}
                         </span>
                       ))}
@@ -121,9 +245,9 @@ export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, on
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
-      )}
-    </div>
+      ) : null}
+    </article>
   )
 })

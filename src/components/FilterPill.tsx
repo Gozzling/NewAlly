@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { guideFilterButtonStyle } from '@/lib/guideTokens'
 
 export interface FilterPillProps {
   selected: boolean
@@ -11,7 +12,7 @@ export interface FilterPillProps {
 }
 
 /**
- * Shared tactile filter chip for encyclopedia sidebars — consistent with ally tokens.
+ * Sidebar filter chip — uses guideFilterButtonStyle for parity with encyclopedia pages.
  */
 export const FilterPill = memo(function FilterPill({
   selected,
@@ -21,22 +22,15 @@ export const FilterPill = memo(function FilterPill({
   tone = 'default',
   preserveCase = false,
 }: FilterPillProps) {
-  const pad = tone === 'compact' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px]'
-  const caseCls = preserveCase ? 'capitalize tracking-tight' : 'uppercase tracking-wide'
+  const caseCls = preserveCase ? 'normal-case tracking-tight' : 'uppercase tracking-wide'
+  const pad = tone === 'compact' ? 'min-h-[22px]' : ''
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className={[
-        'rounded-md font-display transition-all duration-150',
-        caseCls,
-        pad,
-        'border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ally-accent/30',
-        selected
-          ? 'border-ally-accent bg-ally-accent/15 text-ally-accent'
-          : 'border-ally-border bg-ally-card text-ally-muted hover:border-ally-accent/50 hover:text-ally-text hover:bg-ally-card',
-        className,
-      ].join(' ')}
+      className={`font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/30 ${caseCls} ${pad} ${className}`.trim()}
+      style={guideFilterButtonStyle(selected)}
     >
       {children}
     </button>

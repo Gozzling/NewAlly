@@ -23,14 +23,14 @@ function HudBar({
   health?: number | null
 }) {
   return (
-    <div className="flex items-center gap-2 bg-ally-card/90 border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-[10px] pointer-events-none">
-      <span className="text-yellow-400 font-semibold">G: {gold ?? '–'}</span>
-      <span className="text-neutral-500">|</span>
-      <span className="text-white">{stage ?? '–'}</span>
-      <span className="text-neutral-500">|</span>
-      <span className="text-[#35c3e7]">{roundType ?? '–'}</span>
-      <span className="text-neutral-500">|</span>
-      <span className="text-red-400">HP: {health ?? '–'}</span>
+    <div className="flex items-center gap-2 rounded-lg border border-ally-border bg-ally-card/90 px-3 py-1.5 text-[10px] pointer-events-none shadow-card">
+      <span className="font-semibold text-ally-placementFirst">G: {gold ?? '–'}</span>
+      <span className="text-ally-muted">|</span>
+      <span className="text-ally-text">{stage ?? '–'}</span>
+      <span className="text-ally-muted">|</span>
+      <span className="text-ally-accent">{roundType ?? '–'}</span>
+      <span className="text-ally-muted">|</span>
+      <span className="text-ally-placementBot4">HP: {health ?? '–'}</span>
     </div>
   )
 }
@@ -48,7 +48,7 @@ export function OverlayApp() {
   if (!state?.isInGame) {
     return (
       <div className="w-full h-full flex items-center justify-center pointer-events-none">
-        <div className="bg-ally-card/90 border border-[#2a2a2a] rounded-lg px-4 py-2 text-[10px] text-neutral-500">
+        <div className="rounded-lg border border-ally-border bg-ally-card/90 px-4 py-2 text-[10px] text-ally-muted">
           Waiting for TFT...
         </div>
       </div>
@@ -63,7 +63,10 @@ export function OverlayApp() {
           roundType={state.round_type}
           health={state.roster.find((p) => p.isLocalPlayer)?.health ?? null}
         />
-        <button onClick={() => toggleGuideMode(!guideModeEnabled)} className="text-xs bg-[#35c3e7]/20 hover:bg-[#35c3e7]/30 text-[#35c3e7] hover:text-white transition-colors px-2 py-1 rounded">
+        <button
+          onClick={() => toggleGuideMode(!guideModeEnabled)}
+          className="rounded px-2 py-1 text-xs text-ally-accent bg-ally-accent/20 hover:bg-ally-accent/30 hover:text-ally-text ally-transition-filter pointer-events-auto"
+        >
           Guide Mode: {guideModeEnabled ? 'On' : 'Off'}
         </button>
       </div>

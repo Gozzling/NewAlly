@@ -27,7 +27,7 @@ export class DataErrorBoundary extends Component<Props, State> {
         <div style={{
           padding: '40px',
           textAlign: 'center',
-          background: '#0e0e0e',
+          background: 'var(--color-ally-bg)',
           color: '#ffffff',
           height: '100%'
         }}>

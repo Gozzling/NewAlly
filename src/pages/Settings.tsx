@@ -63,15 +63,11 @@ export function Settings() {
   }
 
   return (
-    <div className="flex h-full" style={{ background: '#0e0e0e' }}>
-      {/* Left Nav */}
-      <div className="flex-shrink-0 flex flex-col" style={{
-        width: '180px',
-        background: '#111111',
-        borderRight: '1px solid #2a2a2a',
-        padding: '16px',
-      }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+    <div className="flex h-full bg-ally-bg">
+      <div
+        className="flex shrink-0 flex-col w-[180px] bg-ally-chrome border-r border-ally-border p-4"
+      >
+        <div className="mb-3 font-display text-[10px] uppercase tracking-widest text-ally-muted">
           Settings
         </div>
         <div className="flex flex-col gap-1">
@@ -94,7 +90,7 @@ export function Settings() {
                 fontSize: '13px',
                 fontWeight: 500,
                 background: activeTab === tab.id ? 'var(--color-ally-accent)15' : 'transparent',
-                color: activeTab === tab.id ? 'var(--color-ally-accent)' : '#555',
+                color: activeTab === tab.id ? 'var(--color-ally-accent)' : 'var(--color-ally-inactive)',
                 cursor: 'pointer',
                 transition: 'all 0.18s ease',
               }}
@@ -105,7 +101,7 @@ export function Settings() {
               }}
               onMouseLeave={(e) => {
                 if (activeTab !== tab.id) {
-                  e.currentTarget.style.color = '#555'
+                  e.currentTarget.style.color = 'var(--color-ally-inactive)'
                 }
               }}
             >
@@ -120,7 +116,7 @@ export function Settings() {
       <div className="flex-1 overflow-y-auto" style={{ padding: '16px' }}>
         {activeTab === 'overlay' && (
           <div className="space-y-4">
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Overlay Panels
             </div>
             {[
@@ -137,8 +133,8 @@ export function Settings() {
                   justifyContent: 'space-between',
                   padding: '12px 16px',
                   borderRadius: '8px',
-                  background: '#1a1a1a',
-                  border: '1px solid #2a2a2a',
+                  background: 'var(--color-ally-elevated)',
+                  border: '1px solid var(--color-ally-border)',
                 }}
               >
                 <span style={{ fontSize: '13px', color: '#ccc' }}>{panel.label}</span>
@@ -153,7 +149,7 @@ export function Settings() {
                     width: '40px',
                     height: '22px',
                     borderRadius: '11px',
-                    background: overlayPanels[panel.key as keyof typeof overlayPanels] ? 'var(--color-ally-accent)' : '#2a2a2a',
+                    background: overlayPanels[panel.key as keyof typeof overlayPanels] ? 'var(--color-ally-accent)' : 'var(--color-ally-border)',
                     position: 'relative',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
@@ -175,14 +171,14 @@ export function Settings() {
               </div>
             ))}
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
               Overlay Opacity
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <input
                 type="range"
@@ -196,19 +192,19 @@ export function Settings() {
                   accentColor: 'var(--color-ally-accent)',
                 }}
               />
-              <div style={{ fontSize: '11px', color: '#555', textAlign: 'right', marginTop: '8px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', textAlign: 'right', marginTop: '8px' }}>
                 {storeSettings.overlayOpacity ?? 90}%
               </div>
             </div>
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
               Keyboard Shortcuts
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div className="space-y-2">
                 {[
@@ -222,7 +218,7 @@ export function Settings() {
                       fontSize: '11px',
                       color: 'white',
                       fontFamily: 'monospace',
-                      background: '#2a2a2a',
+                      background: 'var(--color-ally-border)',
                       padding: '4px 8px',
                       borderRadius: '4px',
                     }}>
@@ -237,17 +233,17 @@ export function Settings() {
 
         {activeTab === 'profile' && (
           <div className="space-y-4">
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Summoner Profile
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div style={{ marginBottom: '16px' }}>
-                <div style={{ fontSize: '12px', color: '#555', marginBottom: '8px' }}>Summoner Name</div>
+                <div style={{ fontSize: '12px', color: 'var(--color-ally-inactive)', marginBottom: '8px' }}>Summoner Name</div>
                 <input
                   type="text"
                   placeholder="Enter your summoner name"
@@ -256,7 +252,7 @@ export function Settings() {
                   style={{
                     width: '100%',
                     background: '#111827',
-                    border: '1px solid #2a2a2a',
+                    border: '1px solid var(--color-ally-border)',
                     borderRadius: '6px',
                     padding: '10px 12px',
                     fontSize: '13px',
@@ -266,14 +262,14 @@ export function Settings() {
                 />
               </div>
               <div style={{ marginBottom: '16px' }}>
-                <div style={{ fontSize: '12px', color: '#555', marginBottom: '8px' }}>Region</div>
+                <div style={{ fontSize: '12px', color: 'var(--color-ally-inactive)', marginBottom: '8px' }}>Region</div>
                 <select
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
                   style={{
                     width: '100%',
                     background: '#111827',
-                    border: '1px solid #2a2a2a',
+                    border: '1px solid var(--color-ally-border)',
                     borderRadius: '6px',
                     padding: '10px 12px',
                     fontSize: '13px',
@@ -325,14 +321,14 @@ export function Settings() {
 
         {activeTab === 'appearance' && (
           <div className="space-y-4">
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Accent Color
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div className="flex gap-2">
                 {[
@@ -363,14 +359,14 @@ export function Settings() {
               </div>
             </div>
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
               Display Density
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div className="flex gap-2">
                 <button
@@ -382,9 +378,9 @@ export function Settings() {
                     padding: '10px 16px',
                     borderRadius: '6px',
                     fontSize: '13px',
-                    border: storeSettings.density === 'compact' ? '1px solid var(--color-ally-accent)40' : '1px solid #2a2a2a',
+                    border: storeSettings.density === 'compact' ? '1px solid var(--color-ally-accent)40' : '1px solid var(--color-ally-border)',
                     background: storeSettings.density === 'compact' ? 'var(--color-ally-accent)10' : 'transparent',
-                    color: storeSettings.density === 'compact' ? 'var(--color-ally-accent)' : '#555',
+                    color: storeSettings.density === 'compact' ? 'var(--color-ally-accent)' : 'var(--color-ally-inactive)',
                     cursor: 'pointer',
                     transition: 'all 0.18s ease',
                   }}
@@ -400,9 +396,9 @@ export function Settings() {
                     padding: '10px 16px',
                     borderRadius: '6px',
                     fontSize: '13px',
-                    border: storeSettings.density === 'comfortable' ? '1px solid var(--color-ally-accent)40' : '1px solid #2a2a2a',
+                    border: storeSettings.density === 'comfortable' ? '1px solid var(--color-ally-accent)40' : '1px solid var(--color-ally-border)',
                     background: storeSettings.density === 'comfortable' ? 'var(--color-ally-accent)10' : 'transparent',
-                    color: storeSettings.density === 'comfortable' ? 'var(--color-ally-accent)' : '#555',
+                    color: storeSettings.density === 'comfortable' ? 'var(--color-ally-accent)' : 'var(--color-ally-inactive)',
                     cursor: 'pointer',
                     transition: 'all 0.18s ease',
                   }}
@@ -412,14 +408,14 @@ export function Settings() {
               </div>
             </div>
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px', marginTop: '24px' }}>
               Font Size
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <input
                 type="range"
@@ -433,7 +429,7 @@ export function Settings() {
                   accentColor: 'var(--color-ally-accent)',
                 }}
               />
-              <div style={{ fontSize: '11px', color: '#555', textAlign: 'right', marginTop: '8px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', textAlign: 'right', marginTop: '8px' }}>
                 {storeSettings.fontSize ?? 14}px
               </div>
             </div>
@@ -442,7 +438,7 @@ export function Settings() {
 
         {activeTab === 'notifications' && (
           <div className="space-y-4">
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Notifications
             </div>
             {[
@@ -459,8 +455,8 @@ export function Settings() {
                   justifyContent: 'space-between',
                   padding: '12px 16px',
                   borderRadius: '8px',
-                  background: '#1a1a1a',
-                  border: '1px solid #2a2a2a',
+                  background: 'var(--color-ally-elevated)',
+                  border: '1px solid var(--color-ally-border)',
                 }}
               >
                 <span style={{ fontSize: '13px', color: '#ccc' }}>{notif.label}</span>
@@ -478,7 +474,7 @@ export function Settings() {
                     width: '40px',
                     height: '22px',
                     borderRadius: '11px',
-                    background: storeSettings.notifications[notif.key as keyof typeof storeSettings.notifications] ? 'var(--color-ally-accent)' : '#2a2a2a',
+                    background: storeSettings.notifications[notif.key as keyof typeof storeSettings.notifications] ? 'var(--color-ally-accent)' : 'var(--color-ally-border)',
                     position: 'relative',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
@@ -504,27 +500,27 @@ export function Settings() {
 
         {activeTab === 'about' && (
           <div className="space-y-4">
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               About TFT Ally
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div style={{ fontSize: '16px', fontWeight: 700, color: 'white', marginBottom: '8px' }}>
                 TFT Ally
               </div>
-              <div style={{ fontSize: '13px', color: '#555', marginBottom: '16px' }}>
+              <div style={{ fontSize: '13px', color: 'var(--color-ally-inactive)', marginBottom: '16px' }}>
                 <div>Version: 1.0.0-beta</div>
                 <div>Set: Space Gods</div>
                 <div>Patch: 17.1 (April 2026)</div>
               </div>
-              <div style={{ fontSize: '11px', color: '#555', marginBottom: '16px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', marginBottom: '16px' }}>
                 Built with React + Tailwind + TypeScript
               </div>
-              <div style={{ fontSize: '11px', color: '#555' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)' }}>
                 Data: Riot Games API + Community Dragon
               </div>
             </div>
@@ -578,14 +574,14 @@ export function Settings() {
               </dl>
             </div>
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Links
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
               <div className="space-y-2">
                 {[
@@ -625,19 +621,19 @@ export function Settings() {
               </div>
             </div>
 
-            <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '12px' }}>
               Credits
             </div>
             <div style={{
               padding: '16px',
               borderRadius: '8px',
-              background: '#1a1a1a',
-              border: '1px solid #2a2a2a',
+              background: 'var(--color-ally-elevated)',
+              border: '1px solid var(--color-ally-border)',
             }}>
-              <div style={{ fontSize: '13px', color: '#555', marginBottom: '8px' }}>
+              <div style={{ fontSize: '13px', color: 'var(--color-ally-inactive)', marginBottom: '8px' }}>
                 Developed with ❤️ for the TFT community
               </div>
-              <div style={{ fontSize: '11px', color: '#555' }}>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)' }}>
                 Special thanks to all contributors and testers
               </div>
             </div>
@@ -681,22 +677,22 @@ export function Settings() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#1a1a1a',
-                color: '#555',
+                background: 'var(--color-ally-elevated)',
+                color: 'var(--color-ally-inactive)',
                 fontWeight: 500,
                 padding: '10px 20px',
                 borderRadius: '6px',
                 fontSize: '13px',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
-                border: '1px solid #2a2a2a',
+                border: '1px solid var(--color-ally-border)',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = '#252525'
+                e.currentTarget.style.background = 'var(--color-ally-hover)'
                 e.currentTarget.style.color = '#888'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#1a1a1a'
+                e.currentTarget.style.background = 'var(--color-ally-elevated)'
                 e.currentTarget.style.color = '#555'
               }}
             >

@@ -162,13 +162,21 @@ function itemTags(item: TFTStaticItem): string[] {
   return [...tags]
 }
 
+function isDisplayableItemName(name: string): boolean {
+  const n = name.trim()
+  if (!n) return false
+  if (/<[a-z]/i.test(n)) return false
+  if (/@/.test(n)) return false
+  return true
+}
+
 export function buildItemGuideEntries(catalog: TFTDataCatalog): ItemGuideEntry[] {
   const displayItems = [
     ...catalog.itemsByCategory.finished,
     ...catalog.itemsByCategory.radiant,
     ...catalog.itemsByCategory.artifact,
     ...catalog.itemsByCategory.component,
-  ]
+  ].filter((item) => isDisplayableItemName(item.name))
 
   return displayItems.map((item) => {
     const comp = item.composition ?? []

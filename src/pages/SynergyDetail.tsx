@@ -2,17 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { UnitPortrait } from '@/components/UnitPortrait'
 import { displayThresholdEffect } from '@/utils/traitThresholdDisplay'
-
-/* ─── Design tokens ─── */
-const C = {
-  bg:         '#181818',
-  surface:    'var(--color-ally-card)',
-  border:     '#2a2a2a',
-  accent:     'var(--color-ally-accent)',
-  accentDim:  'color-mix(in srgb, var(--color-ally-accent) 14%, transparent)',
-  text:       '#ffffff',
-  muted:      '#a1a1a1',
-}
+import { GUIDE_COLORS as C } from '@/lib/guideTokens'
 
 const TYPE_COLORS: Record<string, { text: string; bg: string; border: string }> = {
   offense: { text: '#f87171', bg: 'rgba(248, 113, 113, 0.1)', border: 'rgba(248, 113, 113, 0.2)' },

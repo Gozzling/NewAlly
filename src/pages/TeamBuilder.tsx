@@ -19,20 +19,21 @@ import {
 import { AugmentRecommendationsPanel } from '@/components/AugmentRecommendationsPanel'
 import { useAppStore } from '@/store/useAppStore'
 import type { MetaComp } from '@/types/tft'
+import { placeUnitsOnTeamBoard, TEAM_BUILDER_BOARD_LEN } from '@/lib/compBoardPlacement'
 
-/* ─── Design tokens ─── */
+/* ─── Design tokens (ally CSS variables) ─── */
 const C = {
-  bg:         '#0d0d0d',
+  bg:         'var(--color-ally-bg)',
   surface:    'var(--color-ally-card)',
-  border:     '#1a1a1a',
-  accent:     '#00d4ff',
-  accentDim:  'rgba(0,212,255,0.12)',
-  danger:     '#ef4444',
-  dangerDim:  'rgba(239,68,68,0.12)',
-  text:       '#ffffff',
-  muted:      '#a1a1a1',
-  hexEmpty:   '#141414',
-  hexHover:   '#1c1c1c',
+  border:     'var(--color-ally-border)',
+  accent:     'var(--color-ally-accent)',
+  accentDim:  'color-mix(in srgb, var(--color-ally-accent) 12%, transparent)',
+  danger:     'var(--color-placement-bot4)',
+  dangerDim:  'color-mix(in srgb, var(--color-placement-bot4) 12%, transparent)',
+  text:       'var(--color-ally-text)',
+  muted:      'var(--color-ally-muted)',
+  hexEmpty:   'var(--color-ally-chrome)',
+  hexHover:   'var(--color-ally-hover)',
   cost: {
     1: '#9aa4af', 2: '#34d399', 3: '#60a5fa',
     4: '#c084fc', 5: '#f59e0b',
@@ -63,7 +64,7 @@ for (let r = 0; r < 4; r++) {
     HEX_POSITIONS.push({ cx: PAD + R + offset + c * COL_W, cy: PAD + R + r * ROW_H })
   }
 }
-const BOARD_LEN = 26
+const BOARD_LEN = TEAM_BUILDER_BOARD_LEN
 type HistoryEntry = { pBoard: (string | null)[]; eBoard: (string | null)[] }
 
 /* ─── Button tokens ─── */
@@ -114,6 +115,8 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
   const savedComps      = useAppStore(s => s.savedComps)
   const addSavedComp    = useAppStore(s => s.addSavedComp)
   const removeSavedComp = useAppStore(s => s.removeSavedComp)
+  const pendingTeamBuilderComp = useAppStore(s => s.pendingTeamBuilderComp)
+  const setPendingTeamBuilderComp = useAppStore(s => s.setPendingTeamBuilderComp)
 
   const [hist, setHist] = useState<HistoryEntry[]>([
     { pBoard: Array(BOARD_LEN).fill(null), eBoard: Array(BOARD_LEN).fill(null) }
@@ -138,18 +141,25 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
   // Double-click detection
   const lastClickRef = useRef<{ time: number; idx: number | null }>({ time: 0, idx: null })
 
-  // Import a comp's required units when triggered from outside
+  const applyCompToBoard = useCallback(
+    (comp: MetaComp) => {
+      const nb = placeUnitsOnTeamBoard(comp.requiredUnits, rosterUnits, {
+        carryNames: comp.carries.map((c) => c.name),
+      })
+      setHist([{ pBoard: nb, eBoard: Array(BOARD_LEN).fill(null) }])
+      setHi(0)
+      setSelHex(null)
+    },
+    [rosterUnits],
+  )
+
+  // Import comp from Comps page (or legacy importComp prop)
   useEffect(() => {
-    if (importComp) {
-      const nb = Array(BOARD_LEN).fill(null);
-      importComp.requiredUnits.slice(0, BOARD_LEN).forEach((u, i) => {
-        nb[i] = u;
-      });
-      // Reset history to start with imported composition
-      setHist([{ pBoard: nb, eBoard: Array(BOARD_LEN).fill(null) }]);
-      setHi(0);
-    }
-  }, [importComp]);
+    const comp = importComp ?? pendingTeamBuilderComp
+    if (!comp) return
+    applyCompToBoard(comp)
+    if (pendingTeamBuilderComp) setPendingTeamBuilderComp(null)
+  }, [importComp, pendingTeamBuilderComp, applyCompToBoard, setPendingTeamBuilderComp])
 
   /* Drag state */
   type DragItem  = { board: 'player' | 'enemy'; idx: number } | null
@@ -371,7 +381,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
       case 'medium':
         return '#f0b429'
       default:
-        return '#35c3e7'
+        return 'var(--color-ally-accent)'
     }
   }
 
@@ -428,8 +438,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
     if (!sid) return
     const c = savedComps.find(x => x.id === sid)
     if (!c) return
-    const nb: (string | null)[] = Array(BOARD_LEN).fill(null)
-    c.units.slice(0, BOARD_LEN).forEach((u, i) => { nb[i] = u })
+    const nb = placeUnitsOnTeamBoard(c.units, rosterUnits)
     pushHistory({ pBoard: nb, eBoard: Array(BOARD_LEN).fill(null) })
   }
   const deleteComp = () => {
@@ -676,8 +685,8 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <select value={sid} onChange={e => setSid(e.target.value)}
             style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 6, color: C.text, fontSize: 10, padding: '4px 8px', cursor: 'pointer', fontFamily: 'Rajdhani, sans-serif' }}>
-            <option value="" style={{ background: '#1a1a1a' }}>Load comp…</option>
-            {savedComps.map(c => (<option key={c.id} value={c.id} style={{ background: '#1a1a1a' }}>{c.name}</option>))}
+            <option value="" style={{ background: 'var(--color-ally-elevated)' }}>Load comp…</option>
+            {savedComps.map(c => (<option key={c.id} value={c.id} style={{ background: 'var(--color-ally-elevated)' }}>{c.name}</option>))}
           </select>
           <button disabled={!sid} onClick={loadComp}
             style={{ ...btnBase, background: 'transparent', border: `1px solid ${C.border}`, color: !sid ? C.muted : C.accent, padding: '4px 12px', fontSize: 10, fontWeight: 600, opacity: !sid ? 0.35 : 1 }}>
@@ -692,7 +701,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
             Delete
           </button>
           <button onClick={shareComp}
-            style={{ background:'transparent', border:'none', color:'#35c3e7', fontSize:'11px', cursor:'pointer', padding:'4px 8px' }}>
+            style={{ background:'transparent', border:'none', color:'var(--color-ally-accent)', fontSize:'11px', cursor:'pointer', padding:'4px 8px' }}>
             Share
           </button>
         </div>
@@ -781,7 +790,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
                 marginBottom: 10,
               }}
             >
-              <Sparkles size={12} color="#35c3e7" strokeWidth={2} className="shrink-0" />
+              <Sparkles size={12} color="var(--color-ally-accent)" strokeWidth={2} className="shrink-0" />
               <span
                 style={{
                   fontSize: 11,
@@ -797,7 +806,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
             {pBoardUnits === 0 ? (
               <div
                 style={{
-                  color: '#333',
+                  color: 'var(--color-ally-label)',
                   fontSize: '11px',
                   textAlign: 'center',
                   padding: '16px 0',
@@ -806,7 +815,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
                 Add units to get coaching suggestions
               </div>
             ) : coachRecs.length === 0 ? (
-              <div style={{ fontSize: 11, color: '#333', textAlign: 'center', padding: '12px 0' }}>
+              <div style={{ fontSize: 11, color: 'var(--color-ally-label)', textAlign: 'center', padding: '12px 0' }}>
                 No suggestions right now.
               </div>
             ) : (
@@ -890,7 +899,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
                             <div
                               style={{
                                 fontSize: 10,
-                                color: '#333',
+                                color: 'var(--color-ally-label)',
                                 marginTop: 4,
                                 lineHeight: 1.45,
                                 fontStyle: 'italic',
@@ -1050,10 +1059,10 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
 
         .tb-unit-panel-scroll {
           scrollbar-width: thin;
-          scrollbar-color: #2a2a2a #0d0d0d;
+          scrollbar-color: var(--color-ally-border) var(--color-ally-bg);
         }
         .tb-unit-panel-scroll::-webkit-scrollbar { width: 4px; }
-        .tb-unit-panel-scroll::-webkit-scrollbar-track { background: #0d0d0d; }
+        .tb-unit-panel-scroll::-webkit-scrollbar-track { background: var(--color-ally-bg); }
         .tb-unit-panel-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
         .tb-unit-panel-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
 
@@ -1064,7 +1073,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
       `}</style>
 
       {shareToast && (
-        <div style={{position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'#1a1a2e', border:'1px solid #35c3e740', color:'#35c3e7', padding:'8px 20px', borderRadius:'8px', fontSize:'12px', zIndex:1000, animation:'fadeIn 0.2s ease'}}>
+        <div style={{position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'#1a1a2e', border:'1px solid var(--color-ally-accent)40', color:'var(--color-ally-accent)', padding:'8px 20px', borderRadius:'8px', fontSize:'12px', zIndex:1000, animation:'fadeIn 0.2s ease'}}>
           Link copied to clipboard!
         </div>
       )}
@@ -1073,7 +1082,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
         <div style={{
           position:'absolute', top:'50px', left:'50%',
           transform:'translateX(-50%)',
-          background:'#0f0f1e', border:'1px solid #35c3e740',
+          background:'#0f0f1e', border:'1px solid var(--color-ally-accent)40',
           borderRadius:'10px', padding:'12px 16px', zIndex:100,
           display:'flex', alignItems:'center', gap:'12px',
           minWidth:'220px', boxShadow:'0 4px 24px #00000080'
@@ -1085,7 +1094,7 @@ export function TeamBuilder({ importComp, onNavigate }: { importComp?: MetaComp;
             <div style={{color:'#444',fontSize:'10px',marginTop:'2px'}}>Double-click to view · Single-click to swap</div>
           </div>
           <button onClick={() => { onNavigate?.('units', unitDetail); setUnitDetail(null) }}
-            style={{background:'#35c3e715',border:'1px solid #35c3e740',color:'#35c3e7',fontSize:'11px',padding:'5px 12px',borderRadius:'6px',cursor:'pointer'}}>
+            style={{background:'var(--color-ally-accent)15',border:'1px solid var(--color-ally-accent)40',color:'var(--color-ally-accent)',fontSize:'11px',padding:'5px 12px',borderRadius:'6px',cursor:'pointer'}}>
             View →
           </button>
           <button onClick={() => setUnitDetail(null)}

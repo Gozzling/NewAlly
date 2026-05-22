@@ -21,15 +21,15 @@ export function PatchNotes() {
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-[#35c3e7]" /><h1 className="text-lg font-bold text-white">Patch Notes</h1></div>
-      <div className="text-xs text-neutral-400">Current patch: <span className="text-[#35c3e7] font-semibold">{CURRENT_PATCH.version}</span> &middot; {CURRENT_PATCH.date}</div>
+      <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-ally-accent" /><h1 className="text-lg font-bold text-white">Patch Notes</h1></div>
+      <div className="text-xs text-neutral-400">Current patch: <span className="text-ally-accent font-semibold">{CURRENT_PATCH.version}</span> &middot; {CURRENT_PATCH.date}</div>
 
       {PATCHES.map((patch) => {
         const isOpen = expanded === patch.version
         return (
-          <div key={patch.version} className="bg-ally-card border border-[#2a2a2a] rounded-xl overflow-hidden">
-            <button onClick={() => setExpanded(isOpen ? null : patch.version)} className="w-full flex items-center gap-3 p-4 text-left hover:bg-[#252525] transition-colors">
-              <div className="bg-[#35c3e7]/10 w-12 h-12 rounded-lg flex items-center justify-center text-[#35c3e7] font-bold text-sm">{patch.version}</div>
+          <div key={patch.version} className="bg-ally-card border border-ally-border rounded-xl overflow-hidden">
+            <button onClick={() => setExpanded(isOpen ? null : patch.version)} className="w-full flex items-center gap-3 p-4 text-left hover:bg-ally-hover transition-colors">
+              <div className="bg-ally-accent/10 w-12 h-12 rounded-lg flex items-center justify-center text-ally-accent font-bold text-sm">{patch.version}</div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold text-white">Patch {patch.version}</div>
                 <div className="text-[11px] text-neutral-400">{patch.date}</div>
@@ -37,11 +37,11 @@ export function PatchNotes() {
               {isOpen ? <ChevronUp className="w-4 h-4 text-neutral-500 shrink-0" /> : <ChevronDown className="w-4 h-4 text-neutral-500 shrink-0" />}
             </button>
             {isOpen && (
-              <div className="px-4 pb-4 pt-0 border-t border-[#2a2a2a] space-y-3">
+              <div className="px-4 pb-4 pt-0 border-t border-ally-border space-y-3">
                 <div className="mt-3">
                   <div className="text-[10px] uppercase tracking-wider text-neutral-500 mb-1.5">Highlights</div>
                   <ul className="space-y-1">
-                    {patch.highlights.map((h, i) => <li key={i} className="text-xs text-neutral-300 flex items-start gap-2"><Sparkles className="w-3 h-3 text-[#35c3e7] shrink-0 mt-0.5" />{h}</li>)}
+                    {patch.highlights.map((h, i) => <li key={i} className="text-xs text-neutral-300 flex items-start gap-2"><Sparkles className="w-3 h-3 text-ally-accent shrink-0 mt-0.5" />{h}</li>)}
                   </ul>
                 </div>
                 {patch.buffs.length > 0 && (
@@ -72,7 +72,7 @@ export function PatchNotes() {
                 )}
                 {patch.newMechanics.length > 0 && (
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-[#35c3e7] mb-1.5">New Mechanics</div>
+                    <div className="text-[10px] uppercase tracking-wider text-ally-accent mb-1.5">New Mechanics</div>
                     <ul className="space-y-1">
                       {patch.newMechanics.map((m, i) => <li key={i} className="text-xs text-neutral-300 flex items-start gap-2"><AlertTriangle className="w-3 h-3 text-yellow-400 shrink-0 mt-0.5" />{m}</li>)}
                     </ul>

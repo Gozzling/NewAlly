@@ -33,23 +33,23 @@ const REGIONS: { label: string; value: RiotRegion }[] = [
   { label: 'JP',  value: 'jp1' },
 ]
 
-/* ─── Design tokens ─── */
+/* ─── Design tokens (ally CSS variables) ─── */
 const C = {
-  bg:         '#0d0d0d',
+  bg:         'var(--color-ally-bg)',
   surface:    'var(--color-ally-card)',
-  border:     '#1a1a1a',
-  accent:     '#00d4ff',
-  accentDim:  'rgba(0,212,255,0.12)',
-  win:        '#34d399',
-  winDim:     'rgba(52,211,153,0.12)',
-  loss:       '#ef4444',
-  lossDim:    'rgba(239,68,68,0.12)',
-  text:       '#ffffff',
-  muted:      '#a1a1a1',
-  faint:      '#484848',
-  chartGreen: '#34d399',
-  chartRed:   '#ef4444',
-  chartCyan:  '#00d4ff',
+  border:     'var(--color-ally-border)',
+  accent:     'var(--color-ally-accent)',
+  accentDim:  'color-mix(in srgb, var(--color-ally-accent) 12%, transparent)',
+  win:        'var(--color-placement-top4)',
+  winDim:     'color-mix(in srgb, var(--color-placement-top4) 12%, transparent)',
+  loss:       'var(--color-placement-bot4)',
+  lossDim:    'color-mix(in srgb, var(--color-placement-bot4) 12%, transparent)',
+  text:       'var(--color-ally-text)',
+  muted:      'var(--color-ally-muted)',
+  faint:      'var(--color-ally-inactive)',
+  chartGreen: 'var(--color-placement-top4)',
+  chartRed:   'var(--color-placement-bot4)',
+  chartCyan:  'var(--color-ally-accent)',
 }
 
 /* ─── Helpers ─── */
@@ -532,7 +532,7 @@ function MatchRow({ match, index }: { match: MatchRowData; index: number }) {
                     width:'32px', height:'32px',
                     borderRadius:'6px',
                     objectFit:'cover',
-                    border:'1px solid #2a2a2a',
+                    border:'1px solid var(--color-ally-border)',
                     display:'block'
                   }}
                   onError={(e) => { e.currentTarget.style.display='none' }}
@@ -1019,7 +1019,7 @@ export function MatchHistory({
             {selectedPlayer.profileIconId ? (
               <img
                 src={`https://ddragon.leagueoflegends.com/cdn/14.1.1/img/profileicon/${selectedPlayer.profileIconId}.png`}
-                style={{width:'80px', height:'80px', borderRadius:'50%', objectFit:'cover', border:'2px solid #35c3e740'}}
+                style={{width:'80px', height:'80px', borderRadius:'50%', objectFit:'cover', border:'2px solid var(--color-ally-accent)40'}}
                 onError={(e) => { e.currentTarget.style.display='none' }}
               />
             ) : (
@@ -1048,7 +1048,7 @@ export function MatchHistory({
           {/* Rank display - clean text */}
           <div style={{ textAlign: 'center' }}>
             <div style={{
-              color: '#35c3e7',
+              color: 'var(--color-ally-accent)',
               fontSize: 11,
               fontWeight: 700,
               letterSpacing: '0.1em',
@@ -1090,7 +1090,7 @@ export function MatchHistory({
               <div style={{ color: '#f59e0b', fontSize: 28, fontWeight: 700 }}>
                 {stats.avgPlace}
               </div>
-              <div style={{ color: '#555', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div style={{ color: 'var(--color-ally-inactive)', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 AVG PLACE
               </div>
             </div>
@@ -1098,7 +1098,7 @@ export function MatchHistory({
               <div style={{ color: C.accent, fontSize: 28, fontWeight: 700 }}>
                 {stats.top4Rate}%
               </div>
-              <div style={{ color: '#555', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div style={{ color: 'var(--color-ally-inactive)', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 TOP 4%
               </div>
             </div>
@@ -1106,7 +1106,7 @@ export function MatchHistory({
               <div style={{ color: C.win, fontSize: 28, fontWeight: 700 }}>
                 {stats.winRate}%
               </div>
-              <div style={{ color: '#555', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div style={{ color: 'var(--color-ally-inactive)', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 WIN%
               </div>
             </div>
@@ -1146,12 +1146,12 @@ export function MatchHistory({
                   fontWeight: 700,
                   border: 'none',
                   background: 'transparent',
-                  color: queueFilter === filter ? '#35c3e7' : '#555',
+                  color: queueFilter === filter ? 'var(--color-ally-accent)' : '#555',
                   cursor: 'pointer',
                   transition: 'all 0.12s',
                   fontFamily: 'Rajdhani, sans-serif',
                   letterSpacing: '0.04em',
-                  borderBottom: queueFilter === filter ? '2px solid #35c3e7' : '2px solid transparent',
+                  borderBottom: queueFilter === filter ? '2px solid var(--color-ally-accent)' : '2px solid transparent',
                 }}
               >
                 {filter}
@@ -1190,12 +1190,12 @@ export function MatchHistory({
                   <defs>
                     <linearGradient id="liquidGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={C.chartCyan} stopOpacity="0.3" />
-                      <stop offset="50%" stopColor="#00d4ff" stopOpacity="0.15" />
+                      <stop offset="50%" stopColor="var(--color-ally-accent)" stopOpacity="0.15" />
                       <stop offset="100%" stopColor={C.chartCyan} stopOpacity="0" />
                     </linearGradient>
                     <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
                       <stop offset="0%" stopColor={C.chartCyan} />
-                      <stop offset="50%" stopColor="#00d4ff" />
+                      <stop offset="50%" stopColor="var(--color-ally-accent)" />
                       <stop offset="100%" stopColor={C.chartCyan} />
                     </linearGradient>
                     <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
@@ -1209,7 +1209,7 @@ export function MatchHistory({
                   <CartesianGrid strokeDasharray="3 3" stroke={C.border} vertical={false} opacity={0.3} />
                   <XAxis
                     dataKey="x"
-                    tick={{ fontSize: 9, fill: '#555', fontFamily: 'Rajdhani, sans-serif' }}
+                    tick={{ fontSize: 9, fill: 'var(--color-ally-inactive)', fontFamily: 'Rajdhani, sans-serif' }}
                     tickLine={false} axisLine={false}
                     tickFormatter={(v) => new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     interval="preserveStartEnd"
@@ -1329,7 +1329,7 @@ export function MatchHistory({
               transition: 'box-shadow 0.15s ease',
               cursor: 'default',
             }}
-            onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 0 12px #00d4ff' }}
+            onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 0 12px var(--color-ally-accent)' }}
             onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none' }}
             >
               Top 4 Rate · {stats.top4Rate}%
@@ -1480,8 +1480,8 @@ export function MatchHistory({
           to { opacity: 1; transform: translateY(0); }
         }
         @keyframes glow {
-          0%, 100% { box-shadow: 0 0 8px #35c3e740; }
-          50% { box-shadow: 0 0 20px #35c3e7aa; }
+          0%, 100% { box-shadow: 0 0 8px var(--color-ally-accent)40; }
+          50% { box-shadow: 0 0 20px var(--color-ally-accent)aa; }
         }
         @keyframes liquidWave {
           0%, 100% { transform: translateY(0); }

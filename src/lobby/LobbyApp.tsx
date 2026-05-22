@@ -86,13 +86,13 @@ export function LobbyApp() {
   }
 
   return (
-    <div className="w-full h-full bg-[#0d0d0d] text-white font-sans flex flex-col">
+    <div className="w-full h-full bg-ally-bg text-white font-sans flex flex-col">
       {/* Header */}
-      <div className="h-10 flex items-center justify-between px-3 border-b border-[#2a2a2a] bg-[#111111]">
-        <span className="text-xs font-bold tracking-wide text-[#35c3e7]">TFT Lobby</span>
+      <div className="h-10 flex items-center justify-between px-3 border-b border-ally-border bg-ally-chrome">
+        <span className="text-xs font-bold tracking-wide text-ally-accent">TFT Lobby</span>
         <button
           onClick={() => void loadLobby()}
-          className="text-[#a1a1a1] hover:text-white transition-colors"
+          className="text-ally-muted hover:text-white transition-colors"
           title="Refresh"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -111,17 +111,17 @@ export function LobbyApp() {
         {players.map((p) => (
           <div
             key={p.summonerId}
-            className="flex items-center gap-3 bg-ally-card border border-[#2a2a2a] rounded-lg px-3 py-2.5"
+            className="flex items-center gap-3 bg-ally-card border border-ally-border rounded-lg px-3 py-2.5"
           >
-            <div className="w-8 h-8 bg-[#181818] rounded-full flex items-center justify-center border border-[#2a2a2a] shrink-0">
-              <User className="w-4 h-4 text-[#a1a1a1]" />
+            <div className="w-8 h-8 bg-ally-bg rounded-full flex items-center justify-center border border-ally-border shrink-0">
+              <User className="w-4 h-4 text-ally-muted" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-xs font-semibold text-white truncate">{p.summonerName}</div>
               {p.loading ? (
-                <div className="text-[10px] text-[#a1a1a1]">Loading...</div>
+                <div className="text-[10px] text-ally-muted">Loading...</div>
               ) : p.tier ? (
-                <div className={`text-[11px] font-medium ${tierColors[p.tier.toUpperCase()] ?? 'text-[#a1a1a1]'}`}>
+                <div className={`text-[11px] font-medium ${tierColors[p.tier.toUpperCase()] ?? 'text-ally-muted'}`}>
                   {p.tier} {p.rank}
                   {p.lp !== undefined && ` · ${p.lp} LP`}
                   {p.level !== undefined && ` · Lv.${p.level}`}
@@ -129,7 +129,7 @@ export function LobbyApp() {
               ) : p.error ? (
                 <div className="text-[10px] text-red-400">{p.error}</div>
               ) : (
-                <div className="text-[10px] text-[#a1a1a1]">No ranked data</div>
+                <div className="text-[10px] text-ally-muted">No ranked data</div>
               )}
             </div>
           </div>
