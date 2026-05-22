@@ -31,10 +31,9 @@ export function sortRecommendations(recs: AllyRecommendation[]): AllyRecommendat
 export function runRecommendationEngine(
   input: RecommendationEngineInput,
   nowMs = Date.now(),
-  contextData?: { champions?: Unit[]; traits?: Synergy[] },
 ): AllyRecommendation[] {
   const combined = [
-    ...shopRecommendations(input, nowMs, contextData),
+    ...shopRecommendations(input, nowMs),
     ...itemRecommendations(input, nowMs),
     ...compRecommendations(input, nowMs),
     ...economyRecommendations(input, nowMs),
@@ -68,9 +67,5 @@ export function recommendationsFromGameState(
   const summary: PlayerMatchHistorySummary = Array.isArray(matchesOrSummary)
     ? summarizePersonalMatches(matchesOrSummary, 40, contextData)
     : matchesOrSummary;
-  return runRecommendationEngine(
-    buildRecommendationInput(gs, summary, staticMetaVersion),
-    nowMs,
-    contextData,
-  );
+  return runRecommendationEngine(buildRecommendationInput(gs, summary, staticMetaVersion), nowMs);
 }

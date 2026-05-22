@@ -22,6 +22,7 @@ describe('formatUnitAbilityDescription', () => {
     expect(text).toContain('300/375/575')
     expect(text).toContain('80/120/180')
     expect(text).not.toMatch(/\(\s*\)/)
+    expect(text).not.toContain('()')
     expect(text).not.toContain('@')
     expect(text).toContain('N.O.V.A. Strike')
   })

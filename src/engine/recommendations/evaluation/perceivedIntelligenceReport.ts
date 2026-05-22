@@ -237,7 +237,7 @@ function buildReportSections(
 
   if (!decisionSupportMode) {
     const dominant = dominantSignalKind(report.classifiedSignals)
-    if (dominant !== 'noise') {
+    if (dominant && dominant !== 'noise') {
       systemBehavior.push(`Dominant signal type this session: ${dominant.replace('_', ' ')}`)
     }
     for (const row of report.surfaceInsights.meaningfulDifferences.slice(0, 3)) {
@@ -279,8 +279,8 @@ function buildReportSections(
   }
 
   if (includeRawMetrics) {
-    for (const s of report.classifiedSignals.filter((sig) => sig.strength > LOW_SIGNAL_STRENGTH)) {
-      systemBehavior.push(`${sig.metricKey}: ${Math.round(sig.value * 100) / 100}`)
+    for (const s of report.classifiedSignals.filter((row) => row.strength > LOW_SIGNAL_STRENGTH)) {
+      systemBehavior.push(`${s.metricKey}: ${Math.round(s.value * 100) / 100}`)
     }
   }
 

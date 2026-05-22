@@ -150,7 +150,7 @@ export function registerEntityResolver<T extends CanonicalEntity>(
   type: CanonicalEntityType,
   resolver: EntityResolver<T>,
 ): void {
-  customResolvers.set(type, resolver as EntityResolver)
+  customResolvers.set(type, resolver as unknown as EntityResolver<CanonicalEntity>)
 }
 
 export function resolveEntity<T extends CanonicalEntity = CanonicalEntity>(
@@ -260,4 +260,4 @@ export function resetCanonicalEntityRegistry(): void {
   resetEntityTelemetryDedupe()
 }
 
-export { registerPatchCatalog, getPatchCatalog, listPatchCatalogs }
+export { registerPatchCatalog, getPatchCatalog, listPatchCatalogs } from '@/lib/canonicalPatchCatalogStore'

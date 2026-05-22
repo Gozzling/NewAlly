@@ -27,10 +27,19 @@ function mockRow(id: string, name: string, confidence: number): EntityRecommenda
       sourceChain: ['static'],
     },
   }
+  const factors = {
+    base: 0.5,
+    sampleSize: 50,
+    patchStability: 1,
+    winRateDelta: 0.5,
+    derivedPenalty: 0,
+    feedbackAdjustment: 0,
+  }
   return {
     entity,
     score: confidence,
     calibratedConfidence: confidence,
+    factors,
     intent: 'tempo',
     explanation: {
       entityId: id,
@@ -38,14 +47,7 @@ function mockRow(id: string, name: string, confidence: number): EntityRecommenda
       confidence: {
         rawScore: confidence,
         calibratedConfidence: confidence,
-        factors: {
-          base: 0.5,
-          sampleSize: 50,
-          patchStability: 1,
-          winRateDelta: 0.5,
-          derivedPenalty: 0,
-          feedbackAdjustment: 0,
-        },
+        factors,
       },
       historicalStats: { winRate: 54, pickRate: 12 },
       intentAlignment: { affinityScore: 0.8, matchedHints: ['tempo'] },

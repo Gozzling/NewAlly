@@ -40,7 +40,7 @@ export function useRecommendationDecisionFeedback(
   options: UseRecommendationDecisionFeedbackOptions,
 ): RecommendationDecisionFeedback {
   const { surface, intent, enabled = true } = options
-  const visible =
+  const visible: VisibleRecommendation[] =
     options.visible ??
     (options.visibleIds ?? []).map((canonicalId) => ({ canonicalId }))
   const shownBatchRef = useRef<string>('')

@@ -4,8 +4,6 @@ import { subscribeToStateSnapshots } from '@/services/ipcService';
 import { fetchPlayerCard, getActiveGame, getServerStatus } from '@/services/riotApiClient';
 import { DesktopRightRail } from '@/components/shell/DesktopRightRail';
 import { TeamBuilder } from '@/pages/TeamBuilder';
-import { CompCard } from '@/components/CompCard';
-
 import { MatchHistory } from '@/pages/MatchHistory';
 import { UnitGuide } from '@/pages/UnitGuide';
 import { SynergyGuide } from '@/pages/SynergyGuide';
@@ -23,8 +21,6 @@ import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
 import type { SearchSuggestion } from '@/utils/searchSuggestions';
 
-import { META_COMPS } from '@/data/metaComps';
-
 function getCurrentWindowId(): Promise<string> {
   return new Promise((resolve) => {
     overwolf.windows.getCurrentWindow((r: any) => {
@@ -33,7 +29,7 @@ function getCurrentWindowId(): Promise<string> {
   });
 }
 
-const NAV_TABS = [
+const NAV_TAB_DEFINITIONS = [
   {
     id: 'in-game',
     label: 'In Game',
@@ -56,16 +52,6 @@ const NAV_TABS = [
         <rect x="14" y="3" width="7" height="7" rx="1" />
         <rect x="14" y="14" width="7" height="7" rx="1" />
         <rect x="3" y="14" width="7" height="7" rx="1" />
-      </svg>
-    ),
-  },
-  {
-    id: 'tokens',
-    label: 'Tokens',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-        <path d="M12 2l4 8h-8l4-8z" />
-        <circle cx="12" cy="14" r="4" />
       </svg>
     ),
   },
@@ -151,6 +137,23 @@ const NAV_TABS = [
   },
 ];
 
+/** Dev-only design token reference — hidden in production builds. */
+const TOKENS_TAB = {
+  id: 'tokens',
+  label: 'Tokens',
+  icon: (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <path d="M12 2l4 8h-8l4-8z" />
+      <circle cx="12" cy="14" r="4" />
+    </svg>
+  ),
+};
+
+const NAV_TABS = [
+  ...NAV_TAB_DEFINITIONS.slice(0, 2),
+  ...(import.meta.env.DEV ? [TOKENS_TAB] : []),
+  ...NAV_TAB_DEFINITIONS.slice(2),
+];
 
 /* ─── In Game Page ─── */
 function InGamePage() {
@@ -513,13 +516,6 @@ export function DesktopApp() {
   // God Boons Guide filters
   const [godBoonQuery, setGodBoonQuery] = useState('');
   const [godBoonGodFilter, setGodBoonGodFilter] = useState('all');
-  const sortedMetaComps = useMemo(() => {
-    return META_COMPS.map((comp, index) => {
-      const tier = index < 2 ? 'S' : index < 6 ? 'A' : index < 8 ? 'B' : index < 9 ? 'C' : 'D';
-      return { comp, tier }; // end of map
-    });
-  }, []);
-
   // Comp filters state
   const [compTierFilter, setCompTierFilter] = useState('All');
 

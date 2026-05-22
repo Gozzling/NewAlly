@@ -32,7 +32,7 @@ type TokenInfo = {
 };
 
 /**
- * Temporary page that lists all defined design tokens.
+ * Dev-only page that lists all defined design tokens (desktop nav: Tokens tab in `import.meta.env.DEV`).
  * Shows a colour swatch (or placeholder) and the actual CSS value.
  * Missing tokens are highlighted with a red border and a "Missing" badge.
  */

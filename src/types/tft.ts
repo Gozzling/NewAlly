@@ -46,6 +46,8 @@ export interface ItemTracker {
 
 export interface TftGameState {
   isInGame: boolean
+  /** GEP stage label when available (e.g. `2-1`). */
+  stage?: string | null
   round_type: string | null
   gold: number | null
   shop_visible: boolean

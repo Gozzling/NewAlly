@@ -100,7 +100,10 @@ export function getRecommendationEvaluationSessionId(): string {
 }
 
 export function recordRecommendationEvaluation(
-  event: Omit<RecommendationEvaluationEvent, 'timestampMs' | 'sessionId'> & { timestampMs?: number },
+  event: Omit<RecommendationEvaluationEvent, 'timestampMs'> & {
+    timestampMs?: number
+    sessionId?: string
+  },
 ): void {
   const full: RecommendationEvaluationEvent = {
     ...event,

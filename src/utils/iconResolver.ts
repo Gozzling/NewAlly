@@ -13,12 +13,12 @@ export type IconKind = "unit" | "trait" | "augment" | "item";
 export function unitPortraitUrls(
   name: string,
   providedUrl?: string | null,
-  unit?: { apiName?: string; iconUrl?: string | null },
+  unit?: { id?: string; apiName?: string; iconUrl?: string | null },
 ): string[] {
   const resolved = resolveUnitIconUrl({
     name,
     apiName: unit?.apiName,
-    iconUrl: providedUrl ?? unit?.iconUrl,
+    iconUrl: providedUrl ?? unit?.iconUrl ?? undefined,
     id: unit?.id ?? `u_${name}`,
   })
   const list: string[] = [resolved]

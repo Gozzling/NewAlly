@@ -1,17 +1,19 @@
+/**
+ * @deprecated Legacy Riot game-data v1 fetches (incomplete abilities/items).
+ * Runtime path: {@link cdnDataService} + `npm run sync-all` → static bundles + fallback seed.
+ */
 import { getCache, setCache, ONE_HOUR } from './storageService'
+import type { PatchInfo } from '@/meta/tftCurrentSet'
+import { SET_17_PATCH } from '@/meta/tftCurrentSet'
+
+export type { PatchInfo } from '@/meta/tftCurrentSet'
+export { SET_17_PATCH }
 
 const TWELVE_HOURS = 12 * ONE_HOUR
 const RIOT_DDRAGON = 'https://ddragon.leagueoflegends.com'
 /** Riot TFT game data (same tree the client uses), via Community Dragon raw. Not Summoner's Rift ddragon. */
 const TFT_GAME_V1 =
   'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1'
-
-export interface PatchInfo {
-  patch: string
-  setNumber: number
-  setName: string
-  tftPatch: string
-}
 
 interface FetchedUnit {
   id: string
@@ -72,6 +74,7 @@ function formatTraitConstants(constants: { name: string; value: number }[] | und
     .join(' · ')
 }
 
+/** @deprecated Use CDN / sync-all patch metadata. */
 export async function fetchCurrentPatch(): Promise<PatchInfo | null> {
   const cacheKey = 'riot:current-patch'
   const cached = getCache<PatchInfo>(cacheKey)
@@ -82,8 +85,8 @@ export async function fetchCurrentPatch(): Promise<PatchInfo | null> {
     const latest = versions[0]
     const info: PatchInfo = {
       patch: latest,
-      setNumber: 17,
-      setName: 'Space Gods',
+      setNumber: SET_17_PATCH.setNumber,
+      setName: SET_17_PATCH.setName,
       tftPatch: latest,
     }
     setCache(cacheKey, info, TWELVE_HOURS)
@@ -92,7 +95,7 @@ export async function fetchCurrentPatch(): Promise<PatchInfo | null> {
   return null
 }
 
-/** TFT champions from tftchampions.json (TFT units, not LoL champions). */
+/** @deprecated Use `cdnDataService` / fallback seed champions. */
 export async function fetchAllUnits(): Promise<FetchedUnit[] | null> {
   const cacheKey = 'riot:set17-units'
   const cached = getCache<FetchedUnit[]>(cacheKey)
@@ -134,7 +137,7 @@ export async function fetchAllUnits(): Promise<FetchedUnit[] | null> {
   return units
 }
 
-/** Augment *names* from tftitems rows under Augments/ (no descriptions in this JSON). */
+/** @deprecated Use CDN augments from `cdnDataService`. */
 export async function fetchAllAugments(): Promise<FetchedAugment[] | null> {
   const cacheKey = 'riot:set17-augments'
   const cached = getCache<FetchedAugment[]>(cacheKey)
@@ -164,7 +167,7 @@ export async function fetchAllAugments(): Promise<FetchedAugment[] | null> {
   return augments
 }
 
-/** TFT traits from tfttraits.json (filter current set in-client). */
+/** @deprecated Use CDN traits from `cdnDataService`. */
 export async function fetchAllTraits(): Promise<FetchedTrait[] | null> {
   const cacheKey = 'riot:set17-traits'
   const cached = getCache<FetchedTrait[]>(cacheKey)
@@ -224,12 +227,12 @@ export async function fetchAllTraits(): Promise<FetchedTrait[] | null> {
   return traits
 }
 
-/** tftitems.json does not include component recipes; use local items.ts or Data Dragon TFT when available. */
+/** @deprecated Recipes live in `itemRecipes.ts` / CDN items. */
 export async function fetchItemRecipes(): Promise<Record<string, [string, string]> | null> {
   return null
 }
 
-/** Full fetch with fallback to hardcoded data */
+/** @deprecated Use `loadGameData` / `cdnDataService.fetchLatest`. */
 export async function fetchFullSetData(): Promise<FetchedSetData | null> {
   const [patch, units, augments, traits, itemRecipes] = await Promise.all([
     fetchCurrentPatch(),
@@ -248,11 +251,4 @@ export async function fetchFullSetData(): Promise<FetchedSetData | null> {
     traits: traits ?? [],
     itemRecipes: itemRecipes ?? {},
   }
-}
-
-export const SET_17_PATCH: PatchInfo = {
-  patch: '17.1',
-  setNumber: 17,
-  setName: 'Space Gods',
-  tftPatch: '17.1',
 }

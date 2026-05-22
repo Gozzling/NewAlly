@@ -234,7 +234,7 @@ export function resolveConnectedEntities(
   ensureAugmentGraphLoaded(options)
   const depth = Math.max(1, options.depth ?? 2)
   const minConfidence = options.minConfidence ?? 0
-  const ctx = buildScoreContext(options)
+  void buildScoreContext(options)
   const visited = new Set<string>([startCanonicalId])
   const out: ConnectedEntity[] = []
 

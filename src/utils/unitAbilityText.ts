@@ -83,8 +83,96 @@ function aliasModifiedAbilityTokens(map: Record<string, unknown>): void {
     if (dmg) map.ModifiedDamage = dmg
   }
   if (!map.ModifiedNovaDamage) {
-    const nova = pick('NovaDamage', 'NOVADamage', 'DamageAD')
+    const nova = pick('NovaDamage', 'NOVADamage', 'DamageAD', 'ModifiedDamage')
     if (nova) map.ModifiedNovaDamage = nova
+  }
+  if (!map.ModifiedSecondaryDamage) {
+    const v = pick('SecondaryDamage', 'DamageAD', 'DamageAP', 'Damage')
+    if (v) map.ModifiedSecondaryDamage = v
+  }
+  if (!map.ModifiedSplitDamage) {
+    const v = pick('SplitDamage', 'DamageAP', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedSplitDamage = v
+  }
+  if (!map.ModifiedShield) {
+    const v = pick('Shield', 'ShieldAP', 'ShieldHP', 'ShieldAmount')
+    if (v) map.ModifiedShield = v
+  }
+  if (!map.ModifiedAS) {
+    const v = pick('AttackSpeed', 'AS', 'BonusAS')
+    if (v) map.ModifiedAS = v
+  }
+  if (!map.ModifiedHeadshotDamage) {
+    const v = pick('HeadshotDamage', 'DamageAD', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedHeadshotDamage = v
+  }
+  if (!map.ModifiedNovaHeadshotDamage) {
+    const v = pick('NovaHeadshotDamage', 'HeadshotDamage', 'DamageAD', 'ModifiedDamage')
+    if (v) map.ModifiedNovaHeadshotDamage = v
+  }
+  if (!map.ModifiedProcDamage) {
+    const v = pick('ProcDamage', 'DamageAD', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedProcDamage = v
+  }
+  if (!map.ModifiedBonusDamageToAttacks) {
+    const v = pick('BonusDamageToAttacks', 'BonusDamage', 'DamageAP', 'Damage')
+    if (v) map.ModifiedBonusDamageToAttacks = v
+  }
+  if (!map.ModifiedVitalDamage) {
+    const v = pick('VitalDamage', 'Damage', 'DamageAD', 'ModifiedDamage')
+    if (v) map.ModifiedVitalDamage = v
+  }
+  if (!map.ModifiedUppercutDamage) {
+    const v = pick('UppercutDamage', 'DamageAD', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedUppercutDamage = v
+  }
+  if (!map.ModifiedExplosionDamage) {
+    const v = pick('ExplosionDamage', 'DamageAP', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedExplosionDamage = v
+  }
+  if (!map.ModifiedBoltDamage) {
+    const v = pick('BoltDamage', 'DamageAP', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedBoltDamage = v
+  }
+  if (!map.ModifiedDamagePerSecond) {
+    const v = pick('DamagePerSecond', 'DamageAP', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedDamagePerSecond = v
+  }
+  if (!map.ModifiedSplitDamagePerSecond) {
+    const v = pick('SplitDamagePerSecond', 'ModifiedDamagePerSecond', 'DamageAP')
+    if (v) map.ModifiedSplitDamagePerSecond = v
+  }
+  if (!map.ModifiedChompDamage) {
+    const v = pick('ChompDamage', 'DamageAP', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedChompDamage = v
+  }
+  if (!map.ModifiedMeepDamage) {
+    const v = pick('MeepDamage', 'DamageAD', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedMeepDamage = v
+  }
+  if (!map.ModifiedMeepDPS) {
+    const v = pick('MeepDPS', 'MeepDamage', 'DamageAD', 'ModifiedDamage')
+    if (v) map.ModifiedMeepDPS = v
+  }
+  if (!map.ModifiedDroneDamage) {
+    const v = pick('DroneDamage', 'DamageAD', 'Damage', 'ModifiedDamage')
+    if (v) map.ModifiedDroneDamage = v
+  }
+  if (!map.ModifiedNumAllies) {
+    const v = pick('NumAllies', 'NumMeeps', 'NumTargets')
+    if (v) map.ModifiedNumAllies = v
+  }
+  if (!map.ModifiedNumMeeps) {
+    const v = pick('NumMeeps', 'NumAllies')
+    if (v) map.ModifiedNumMeeps = v
+  }
+  if (!map.ModifiedMeepBonusDamage) {
+    const v = pick('MeepBonusDamage', 'MeepDamage', 'ModifiedDamage')
+    if (v) map.ModifiedMeepBonusDamage = v
+  }
+  if (!map.ModifiedMeepCooldown) {
+    const v = pick('MeepCooldown', 'Cooldown')
+    if (v) map.ModifiedMeepCooldown = v
   }
 }
 
@@ -97,6 +185,15 @@ export function preprocessAbilityDescription(raw: string): string {
     .replace(/\s+alternate=[^\s>]+/gi, '')
 }
 
+/** Collapse empty scaling placeholders left when CD omits a variable. */
+export function cleanupAbilityDescription(text: string): string {
+  return text
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** Full ability blurb with star-tier numbers resolved from CD variables. */
 export function formatUnitAbilityDescription(
   raw: string | undefined | null,
@@ -104,7 +201,7 @@ export function formatUnitAbilityDescription(
 ): string {
   const prepped = preprocessAbilityDescription(raw ?? '')
   const map = abilityVariableMap(variables ?? [])
-  return formatTftText(prepped, map)
+  return cleanupAbilityDescription(formatTftText(prepped, map))
 }
 
 /** Short scaling line for the ability card (e.g. `80/120/180 AD`). */
