@@ -3,6 +3,10 @@ dist/
 .env
 .env.local
 
+# Local design previews (not shipped app assets)
+mp*.png
+ui-richness-concept-preview.html
+
 # Agent / swarm tooling (local-only; do not commit)
 .claude/
 .swarm/

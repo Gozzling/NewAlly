@@ -2,7 +2,6 @@ import { create } from "zustand";
 import type { PlayerMatchHistorySummary } from "@ally/shared-types";
 import type { TftGameState, BoardUnit } from "../types/tft";
 import type { PlayerCard, RiotRegion, Match } from "../types/riot";
-import { UNITS } from "../data/units";
 import type { Unit } from "../data/units";
 import type { Synergy } from "../data/synergies";
 import type { Augment } from "../data/augments";
@@ -424,7 +423,10 @@ export const useAppStore = create<AppState>(
           location: 'board',
         }));
         const traitCounts: Record<string, number> = {};
-        const roster = s.gameData.champions.length > 0 ? s.gameData.champions : UNITS;
+        const roster =
+          s.gameData.champions.length > 0
+            ? s.gameData.champions
+            : getFallbackSetData().champions;
         for (const unit of boardUnits) {
           const unitData = roster.find((u) => u.name === unit.name);
           if (!unitData) continue;

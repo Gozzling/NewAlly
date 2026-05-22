@@ -1,4 +1,4 @@
-import { UNITS, type Unit } from '@/data/units'
+import { UNIT_CURATED_META, type UnitCuratedMeta } from '@/data/unitCuratedMeta'
 import { SYNERGIES, type Synergy } from '@/data/synergies'
 import type {
   TFTAugmentTier,
@@ -87,28 +87,25 @@ function clampCost(cost: number | null): 1 | 2 | 3 | 4 | 5 {
   return n as 1 | 2 | 3 | 4 | 5
 }
 
-function mapUnitStats(
-  stats: TFTStaticUnit['stats'],
-  fallback?: Unit['stats'],
-): UnitGuideEntry['stats'] {
+function mapUnitStats(stats: TFTStaticUnit['stats']): UnitGuideEntry['stats'] {
   return {
-    hp: stats?.hp ?? fallback?.hp ?? 0,
-    ad: stats?.damage ?? fallback?.ad ?? 0,
-    ap: fallback?.ap ?? 0,
-    armor: stats?.armor ?? fallback?.armor ?? 0,
-    mr: stats?.magicResist ?? fallback?.mr ?? 0,
-    atkSpeed: stats?.attackSpeed ?? fallback?.atkSpeed ?? 0,
-    range: stats?.range ?? fallback?.range ?? 1,
+    hp: stats?.hp ?? 0,
+    ad: stats?.damage ?? 0,
+    ap: 0,
+    armor: stats?.armor ?? 0,
+    mr: stats?.magicResist ?? 0,
+    atkSpeed: stats?.attackSpeed ?? 0,
+    range: stats?.range ?? 1,
   }
 }
 
 function resolveUnitAbility(
   su: TFTStaticUnit,
-  curated: Unit | undefined,
+  curated: UnitCuratedMeta | undefined,
 ): UnitGuideEntry['ability'] {
   const vars = (su.ability?.variables ?? []) as TFTAbilityVariable[]
   const raw = su.ability?.description ?? su.description ?? ''
-  const name = su.ability?.name ?? curated?.ability.name ?? 'Ability'
+  const name = su.ability?.name ?? 'Ability'
 
   if (vars.length > 0) {
     return {
@@ -118,23 +115,19 @@ function resolveUnitAbility(
     }
   }
 
-  const needsCurated = /@\w+@/.test(raw) || /\(\s*\)/.test(raw)
-  const description = needsCurated
-    ? curated?.ability.description ?? formatTftText(raw, {})
-    : raw || curated?.ability.description || ''
+  const needsFormat = /@\w+@/.test(raw) || /\(\s*\)/.test(raw)
+  const description = needsFormat ? formatTftText(raw, {}) : raw
 
   return {
     name,
     description,
-    damage: curated?.ability.damage ?? '',
+    damage: '',
   }
 }
 
 export function buildUnitGuideEntries(catalog: TFTDataCatalog): UnitGuideEntry[] {
-  const curatedByName = new Map(UNITS.map((u) => [u.name.toLowerCase(), u]))
-
   return catalog.units.map((su) => {
-    const curated = curatedByName.get(su.name.toLowerCase())
+    const curated = UNIT_CURATED_META[su.name]
     return {
       id: su.apiName,
       apiName: su.apiName,
@@ -142,14 +135,14 @@ export function buildUnitGuideEntries(catalog: TFTDataCatalog): UnitGuideEntry[]
       cost: clampCost(su.cost),
       traits: su.traits,
       ability: resolveUnitAbility(su, curated),
-      stats: mapUnitStats(su.stats, curated?.stats),
+      stats: mapUnitStats(su.stats),
       bestItems: curated?.bestItems ?? [],
       bestComps: curated?.bestComps ?? [],
       tier: curated?.tier ?? 'B',
       iconUrl: resolveUnitIconUrl({
         name: su.name,
         apiName: su.apiName,
-        iconUrl: su.iconUrl,
+        iconUrl: su.iconUrl ?? undefined,
         id: su.apiName,
       }),
     }
