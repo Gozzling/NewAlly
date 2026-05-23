@@ -836,6 +836,8 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                     ? 'bg-ally-elevated text-ally-text'
                     : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
                 }`}
+                aria-label={tab.label}
+                aria-current={activePage === tab.id ? 'page' : undefined}
               >
                 {tab.icon}
               </button>
@@ -857,6 +859,8 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                   ? 'bg-ally-elevated text-ally-text'
                   : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
               }`}
+              aria-label="Settings"
+              aria-current={activePage === 'settings' ? 'page' : undefined}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="3"/>
@@ -869,7 +873,10 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
           </div>
           {/* Profile */}
           <div className="relative group">
-            <button className="w-10 h-10 rounded-lg flex items-center justify-center text-ally-muted hover:bg-ally-elevated hover:text-ally-text ally-transition-filter">
+            <button
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-ally-muted hover:bg-ally-elevated hover:text-ally-text ally-transition-filter"
+              aria-label="Profile"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
