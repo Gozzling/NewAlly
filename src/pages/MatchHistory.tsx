@@ -24,6 +24,7 @@ import { buildRosterUnitIconIndex, resolveRosterUnitIconUrl } from '@/utils/reso
 import { buildRosterItemIconIndex, resolveMatchItem, type ResolvedMatchItem } from '@/utils/resolveItemIcon'
 import type { CanonicalItemSlot, CanonicalUnitSlot, EnrichedMatch } from '@ally/shared-types'
 import { isRankedTftQueue } from '@/domain/normalize/riotLpChange'
+import { resolveMatchLpChange as resolveLpChangeForMatch } from '@/lib/matchHistoryLp'
 import { MatchRecordValidation } from '@/components/MatchRecordValidation'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
@@ -64,9 +65,7 @@ function resolveMatchPlacement(raw: number | null | undefined): number {
 }
 
 function resolveMatchLpChange(e: EnrichedMatch, placement: number): number | null {
-  if (typeof e.match.lpChange === 'number') return e.match.lpChange
-  if (isRankedTftQueue(e.match.queueId)) return null
-  return null
+  return resolveLpChangeForMatch(e.match, placement)
 }
 
 function formatLpDelta(lp: number | null): string {
