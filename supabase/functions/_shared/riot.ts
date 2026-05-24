@@ -23,12 +23,32 @@ export function validateRegion(region: string): string {
 }
 
 export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
-    throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
+  if (!gameName || gameName.length > 16 || /[\x00-\x1F\x7F]/.test(gameName)) {
+    throw new RiotError("Invalid gameName format or length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
-    throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
+  if (!tagLine || tagLine.length > 5 || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid tagLine format or length", "BAD_REQUEST", 400);
   }
+}
+
+export function validateSummonerName(name: string): string {
+  const trimmed = String(name ?? "").trim();
+  if (!trimmed || trimmed.length > 16 || /[\x00-\x1F\x7F]/.test(trimmed)) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  return trimmed;
+}
+
+export function validateCount(value: unknown, defaultVal = 20, max = 50): number {
+  const count = parseInt(String(value), 10);
+  if (isNaN(count)) return defaultVal;
+  return Math.min(Math.max(count, 1), max);
+}
+
+export function validateOffset(value: unknown): number {
+  const offset = parseInt(String(value), 10);
+  if (isNaN(offset)) return 0;
+  return Math.max(offset, 0);
 }
 
 export function validatePuuid(puuid: string): void {
@@ -118,7 +138,7 @@ export async function riotAccountFetch(
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
   if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
-  return res.json();
+  return res.json() as Promise<{ puuid: string; gameName: string; tagLine: string }>;
 }
 
 export async function riotPlatformFetch<T>(
@@ -208,6 +228,9 @@ export function jsonResponse(data: unknown, status = 200): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
     },
   });
 }

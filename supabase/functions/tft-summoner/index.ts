@@ -37,6 +37,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // validateRiotId handles existence and format/length checks
     validateRiotId(gameName, tagLine);
 
     // Step 1: resolve GameName#TagLine → PUUID via Riot Account API
