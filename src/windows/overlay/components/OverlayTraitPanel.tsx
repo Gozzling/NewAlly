@@ -21,7 +21,7 @@ export function OverlayTraitPanel() {
         return { name, count, active, next, syn }
       })
       .sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0))
-  }, [board])
+  }, [board, roster, traitRoster])
 
   if (traits.length === 0) return null
 

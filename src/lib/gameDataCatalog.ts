@@ -37,6 +37,7 @@ function indexItemsByName(items: TFTStaticItem[]): Map<string, TFTStaticItem> {
 }
 
 function unitApiName(unit: Unit, setNumber: number): string {
+  if (unit.apiName?.trim()) return unit.apiName
   if (unit.id.startsWith('TFT')) return unit.id
   const core = unit.id.replace(/^u_/, '').replace(/_/g, '')
   const pascal = core.replace(/\b\w/g, (c) => c.toUpperCase())
@@ -130,7 +131,7 @@ function itemToStatic(item: ItemGuideEntry): TFTStaticItem {
   }
 }
 
-function hasRuntimeRows(gameData: GameDataState): boolean {
+function hasAnyRuntimeRows(gameData: GameDataState): boolean {
   return (
     (gameData.champions?.length ?? 0) > 0 ||
     (gameData.traits?.length ?? 0) > 0 ||
@@ -201,7 +202,7 @@ export function catalogFromGameData(
   gameData: GameDataState,
   seed: FallbackSeed,
 ): TFTDataCatalog {
-  if (!hasRuntimeRows(gameData)) {
+  if (!hasAnyRuntimeRows(gameData)) {
     return buildCatalog(
       seed.meta,
       seed.catalog.units,
@@ -213,10 +214,22 @@ export function catalogFromGameData(
   }
 
   const setNumber = gameData.setNumber || seed.setNumber
-  const units = gameData.champions.map((u) => unitToStatic(u, setNumber))
-  const traits = gameData.traits.map((t) => traitToStatic(t, setNumber))
-  const items = gameData.items.map(itemToStatic)
-  const augments = gameData.augments.map(augmentToStatic)
+  const units =
+    gameData.champions.length > 0
+      ? gameData.champions.map((u) => unitToStatic(u, setNumber))
+      : seed.catalog.units
+  const traits =
+    gameData.traits.length > 0
+      ? gameData.traits.map((t) => traitToStatic(t, setNumber))
+      : seed.catalog.traits
+  const items =
+    gameData.items.length > 0
+      ? gameData.items.map(itemToStatic)
+      : seed.catalog.items
+  const augments =
+    gameData.augments.length > 0
+      ? gameData.augments.map(augmentToStatic)
+      : seed.catalog.augments
 
   return buildCatalog(seed.meta, units, traits, items, augments, seed.godBoons)
 }
