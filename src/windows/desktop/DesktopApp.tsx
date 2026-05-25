@@ -975,10 +975,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
             />
 
             ) : activePage === 'settings' ? (
-
-          ) : activePage === 'settings' ? (
-
-            <Settings />
+              <Settings />
           ) : (
             <div className="flex items-center justify-center h-full">
               <span className="text-white text-sm capitalize">{activePage.replace('-', ' ')}</span>
