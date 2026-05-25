@@ -574,8 +574,6 @@ export async function fetchEnrichedPlayerMatchHistory(
     throw new NetworkError('No cached enriched history available. You appear to be offline.')
   }
 
-  removeCache(cacheKey)
-
   const matchRegion = regionToMatchRegion(region)
   const matchIds = await retryWithBackoff(
     () => fetchMatchIds(puuid, region, matchRegion, count, offset, log),
