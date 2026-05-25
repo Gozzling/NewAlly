@@ -109,9 +109,9 @@ export const CompCard = memo(function CompCard({
           </div>
 
           {expanded ? (
-            <ChevronUp className="size-4 shrink-0" style={{ color: 'var(--color-ally-accent)' }} />
+            <ChevronUp className="size-4 shrink-0" style={{ color: 'var(--color-ally-accent)' }} aria-hidden="true" />
           ) : (
-            <ChevronDown className="size-4 shrink-0" style={{ color: 'var(--color-ally-inactive)' }} />
+            <ChevronDown className="size-4 shrink-0" style={{ color: 'var(--color-ally-inactive)' }} aria-hidden="true" />
           )}
         </button>
 
@@ -121,7 +121,11 @@ export const CompCard = memo(function CompCard({
         >
           {(
             [
-              { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
+              {
+                icon: isPinned ? PinOff : Pin,
+                onClick: () => onPinToggle?.(comp.compName),
+                label: isPinned ? 'Unpin' : 'Pin',
+              },
               { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
               { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
             ] as const
@@ -131,6 +135,7 @@ export const CompCard = memo(function CompCard({
               type="button"
               onClick={onClick}
               title={label}
+              aria-label={label}
               style={{
                 padding: '6px',
                 borderRadius: '6px',
@@ -149,7 +154,7 @@ export const CompCard = memo(function CompCard({
                 e.currentTarget.style.borderColor = 'transparent'
               }}
             >
-              <Icon className="size-4" />
+              <Icon className="size-4" aria-hidden="true" />
             </button>
           ))}
         </div>
