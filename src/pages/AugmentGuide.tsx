@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { AugmentRecommendationsPanel } from '@/components/AugmentRecommendationsPanel'
 import { GameIcon } from '@/components/GameIcon'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
@@ -23,10 +23,22 @@ import {
   guideSearchInputStyle,
   setGuideCardHover,
 } from '@/lib/guideTokens'
+import { unitMatchKey } from '@/utils/unitDisplay'
 
 type Augment = GuideAugment
 
 const AUGMENTS_PLACEHOLDER_FALLBACK = ['Gold', 'Silver', 'Combat']
+
+function findAugmentGuideEntry(augments: readonly Augment[], raw: string): Augment | null {
+  const needle = unitMatchKey(raw.trim())
+  if (!needle) return null
+  return augments.find(
+    (aug) =>
+      unitMatchKey(aug.name) === needle
+      || unitMatchKey(aug.apiName) === needle
+      || unitMatchKey(aug.canonicalId) === needle,
+  ) ?? null
+}
 
 interface AugmentGuideProps {
   query: string
@@ -36,13 +48,37 @@ interface AugmentGuideProps {
   tagFilter: string
   setTagFilter: (value: string) => void
   onAugmentSelect: (augmentId: string) => void
+  /** Open detail view for this augment (e.g. deep link from Match History). */
+  initialAugment?: string | null
+  onInitialAugmentApplied?: () => void
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
 }
 
-export function AugmentGuide({ query, setQuery, tierFilter, setTierFilter, tagFilter, setTagFilter, onAugmentSelect }: AugmentGuideProps) {
+export function AugmentGuide({
+  query,
+  setQuery,
+  tierFilter,
+  setTierFilter,
+  tagFilter,
+  setTagFilter,
+  onAugmentSelect,
+  initialAugment = null,
+  onInitialAugmentApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: AugmentGuideProps) {
   const tft = useTFTData()
   const augments = useGameDataAugments()
   const [selectedAugment, setSelectedAugment] = useState<Augment | null>(null)
   const [recoIntent, setRecoIntent] = useState<RecommendationIntent>('stabilization')
+
+  useEffect(() => {
+    if (!initialAugment?.trim()) return
+    const hit = findAugmentGuideEntry(augments, initialAugment.trim())
+    if (hit) setSelectedAugment(hit)
+    onInitialAugmentApplied?.()
+  }, [initialAugment, augments, onInitialAugmentApplied])
 
   const placeholderWords = useMemo(
     () => augments.slice(0, 10).map((a) => a.name),
@@ -97,11 +133,17 @@ export function AugmentGuide({ query, setQuery, tierFilter, setTierFilter, tagFi
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedAugment(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Augments'
+
   if (selectedAugment) {
-    return <AugmentDetail augment={selectedAugment} onBack={handleBack} />
+    return <AugmentDetail augment={selectedAugment} backLabel={detailBackLabel} onBack={handleBack} />
   }
 
   return (
@@ -252,7 +294,7 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
   )
 }
 
-function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => void }) {
+function AugmentDetail({ augment, backLabel, onBack }: { augment: Augment; backLabel: string; onBack: () => void }) {
   const tierColors = GUIDE_AUGMENT_TIER_COLORS[augment.tier] ?? GUIDE_AUGMENT_TIER_COLORS.silver
 
   return (
@@ -284,7 +326,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Augments
+        ← {backLabel}
       </button>
 
       {/* Augment Name + Tier */}

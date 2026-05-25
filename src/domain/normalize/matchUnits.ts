@@ -1,5 +1,5 @@
 import type { CanonicalItemSlot, CanonicalUnitSlot } from "@ally/shared-types";
-import { lookupUnit } from "@/domain/catalog/buildCatalog";
+import { lookupItem, lookupUnit } from "@/domain/catalog/buildCatalog";
 import { normalizeChampionId, normalizeItemId } from "@/shared/gameEngine";
 import { resolveCanonicalUnitName } from "@/utils/unitDisplay";
 import { resolveUnitIconUrl } from "@/utils/resolveUnitIcon";
@@ -22,12 +22,13 @@ export function toCanonicalUnitSlots(builds: UnitBuildInput[]): CanonicalUnitSlo
       .filter(Boolean)
       .map((raw) => {
         const displayName = normalizeItemId(raw);
+        const itemCat = lookupItem(raw) ?? lookupItem(displayName);
         return {
-          name: displayName,
-          displayName,
-          iconUrl: null,
-          components: null,
-          knownInCatalog: false,
+          name: raw,
+          displayName: itemCat?.name ?? displayName,
+          iconUrl: itemCat?.iconUrl ?? null,
+          components: itemCat?.components ?? null,
+          knownInCatalog: Boolean(itemCat),
         };
       });
 

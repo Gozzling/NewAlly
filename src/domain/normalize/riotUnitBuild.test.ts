@@ -15,7 +15,7 @@ describe("extractRiotUnitItemIds", () => {
       ],
     });
 
-    expect(items).toEqual(["InfinityEdge"]);
+    expect(items).toEqual(["TFT_Item_InfinityEdge"]);
   });
 
   it("falls back to legacy items array when itemNames is empty", () => {
@@ -28,7 +28,7 @@ describe("extractRiotUnitItemIds", () => {
       items: ["TFT_Item_InfinityEdge", "TFT_Item_LastWhisper"],
     });
 
-    expect(items).toEqual(["InfinityEdge", "LastWhisper"]);
+    expect(items).toEqual(["TFT_Item_InfinityEdge", "TFT_Item_LastWhisper"]);
   });
 });
 

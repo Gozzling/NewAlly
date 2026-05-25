@@ -4,7 +4,8 @@ import type { FallbackSeed } from '@/types/fallbackSeed'
 import { normalizeChampionId } from '@/shared/gameEngine'
 import { normalizeCdragonPath } from '@/utils/tftAssetPath'
 import { isPlayableRosterUnit } from '@/lib/unitRosterFilter'
-import { unitIconUrl, unitMatchKey } from '@/utils/unitDisplay'
+import { unitMatchKey } from '@/utils/unitMatchKey'
+import { encodePublicIconFilename } from '@/utils/publicAssetUrl'
 
 export type RosterUnitIconSource = Pick<Unit, 'name' | 'apiName' | 'iconUrl' | 'id'>
 
@@ -54,6 +55,11 @@ export function resolveUnitIconUrl(
   }
 
   return unitIconUrl(unit.name)
+}
+
+function unitIconUrl(displayName: string): string {
+  const fileBase = displayName.replace(/['\u2019\u0060\u00B4]/g, '').replace(/\s+/g, '')
+  return `/unit-icons/${encodePublicIconFilename(fileBase)}.png`
 }
 
 export function filterPlayableChampions<T extends Unit>(champions: T[]): T[] {

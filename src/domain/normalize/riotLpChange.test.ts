@@ -51,4 +51,14 @@ describe("parseRiotSkillTreeLpChange", () => {
       ),
     ).toBe(-28);
   });
+
+  it("finds placement delta via fuzzy skill_tree key", () => {
+    expect(
+      parseRiotSkillTreeLpChange(
+        { "foo.EventSkill_PlacementDelta.bar": 600 },
+        1,
+        TFT_RANKED_QUEUE_ID,
+      ),
+    ).toBe(60);
+  });
 });

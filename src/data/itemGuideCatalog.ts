@@ -9,6 +9,8 @@ import { EMBLEM_RECIPES, ITEM_RECIPES, PSIONIC_ITEMS } from "./items"
 export type ItemGuideCategory = "core" | "emblem" | "psionic" | "artifact" | "divine" | "anima"
 
 export interface ItemGuideEntry {
+  /** Riot apiName when loaded from Community Dragon. */
+  apiName?: string
   name: string
   category: ItemGuideCategory
   stats: string
@@ -134,6 +136,7 @@ function buildCatalog(): ItemGuideEntry[] {
       tags: ["emblem", "trait"],
       tier: "A",
       bestOn: [],
+      ...(CDN_GUIDE_ITEM_ICONS[name] ? { iconUrl: CDN_GUIDE_ITEM_ICONS[name] } : {}),
     }
   })
 
@@ -146,6 +149,7 @@ function buildCatalog(): ItemGuideEntry[] {
     tags: ["psionic", "craft"],
     tier: "A",
     bestOn: [],
+    ...(CDN_GUIDE_ITEM_ICONS[p.name] ? { iconUrl: CDN_GUIDE_ITEM_ICONS[p.name] } : {}),
   }))
 
   const divine: ItemGuideEntry[] = (divineJson as RawRow[]).map((r) => ({

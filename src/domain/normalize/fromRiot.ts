@@ -39,7 +39,8 @@ function participantToCanonical(
   participant: TftParticipant,
 ): CanonicalMatch {
   const units = toCanonicalUnitSlots(riotParticipantUnitBuilds(participant));
-  const queueId = detail.info.queue_id ?? null;
+  const info = detail.info as typeof detail.info & { queueId?: number };
+  const queueId = info.queue_id ?? info.queueId ?? null;
   const placement = participant.placement;
 
   const traits = riotTraitsToCanonical(participant.traits);
@@ -82,7 +83,9 @@ export function normalizeRiotMatchDetail(
       compLabel: null,
       summonerName: null,
       region: null,
-      queueId: detail.info.queue_id ?? null,
+      queueId: (detail.info as typeof detail.info & { queueId?: number }).queue_id
+        ?? (detail.info as typeof detail.info & { queueId?: number }).queueId
+        ?? null,
       lpChange: null,
       units: [],
       augments: [],

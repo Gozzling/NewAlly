@@ -20,8 +20,8 @@ import {
   type TFTAbilityVariable,
 } from '@/utils/unitAbilityText'
 import { buildItemStatsFromEffects } from '@/utils/itemStatsFromEffects'
-import { itemIconUrl } from '@/utils/itemDisplay'
 import { resolveUnitIconUrl } from '@/utils/resolveUnitIcon'
+import { guideItemDisplayName, resolveGuideItemIconUrl } from '@/utils/resolveGuideItemIcon'
 
 export interface UnitGuideEntry {
   id: string
@@ -179,6 +179,7 @@ export function buildItemGuideEntries(catalog: TFTDataCatalog): ItemGuideEntry[]
   ].filter((item) => isDisplayableItemName(item.name))
 
   return displayItems.map((item) => {
+    const displayName = guideItemDisplayName(item)
     const comp = item.composition ?? []
     const components: ItemGuideEntry['components'] =
       comp.length >= 2
@@ -187,7 +188,7 @@ export function buildItemGuideEntries(catalog: TFTDataCatalog): ItemGuideEntry[]
           ? [itemDisplayName(catalog, comp[0])]
           : []
 
-    const curated = findGuideItem(item.name)
+    const curated = findGuideItem(displayName) ?? findGuideItem(item.name)
     const formattedEffect = formatTftText(item.description, item.effects)
     const stats =
       curated?.stats ||
@@ -196,15 +197,15 @@ export function buildItemGuideEntries(catalog: TFTDataCatalog): ItemGuideEntry[]
 
     return {
       apiName: item.apiName,
-      name: item.name,
+      name: displayName,
       components,
       stats,
-      effect: curated?.effect || formattedEffect || item.name,
+      effect: curated?.effect || formattedEffect || displayName,
       tags: itemTags(item),
       tier: curated?.tier ?? 'B',
       bestOn: curated?.bestOn ?? [],
       category: item.category,
-      iconUrl: gameIconDisplayUrl(item.iconUrl, itemIconUrl(item.name)),
+      iconUrl: resolveGuideItemIconUrl(item, displayName),
     }
   })
 }

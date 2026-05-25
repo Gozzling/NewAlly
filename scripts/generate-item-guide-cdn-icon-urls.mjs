@@ -15,6 +15,7 @@ const ROOT = path.resolve(__dirname, "..")
 
 const TFT_ITEMS_URL =
   "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftitems.json"
+const EN_US_URL = "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json"
 
 function norm(s) {
   return String(s).toLowerCase().replace(/[^a-z0-9]/g, "")
@@ -32,15 +33,39 @@ function cdAssetUrl(squareIconPath) {
   return `https://raw.communitydragon.org/latest/game/assets/${urlPath}`.replace(/\.tex$/i, ".png")
 }
 
+/** Same normalization for cdragon `en_us.json` item.icon paths. */
+function cdragonBundleIconUrl(rawPath) {
+  if (!rawPath || typeof rawPath !== "string") return null
+  let norm = rawPath.replace(/\\/g, "/")
+  const lower = norm.toLowerCase()
+  if (lower.includes("/lol-game-data/")) {
+    const idx = lower.indexOf("/assets/")
+    if (idx === -1) return null
+    norm = norm.slice(idx + "/assets/".length)
+  } else if (norm.startsWith("ASSETS/")) {
+    norm = norm.slice("ASSETS/".length)
+  } else if (norm.startsWith("assets/")) {
+    norm = norm.slice("assets/".length)
+  }
+  const urlPath = norm
+    .split("/")
+    .map((s) => s.toLowerCase())
+    .join("/")
+  return `https://raw.communitydragon.org/latest/game/assets/${urlPath}`.replace(/\.tex$/i, ".png")
+}
+
 function pickSet17(rows) {
   if (!rows?.length) return null
   const s17 = rows.filter((r) => /set17|tft17_/i.test(r.squareIconPath || ""))
   return s17.length ? s17[s17.length - 1] : rows[rows.length - 1]
 }
 
-/** CD sometimes mis-tags rows (e.g. "Sniper's Focus" → wrong artifact icon). Prefer plausible paths. */
+/** Prefer exact display-name row so tier variants (e.g. Anima T2 vs T3) keep distinct art. */
 function pickItemRow(name, rows) {
   if (!rows?.length) return null
+  const exact = rows.find((r) => r.name === name)
+  if (exact?.squareIconPath) return exact
+
   let pool = rows
   if (name === "Sniper's Focus") {
     const noHorizon = rows.filter((r) => !/ornnhorizonfocus/i.test(r.squareIconPath || ""))
@@ -62,11 +87,30 @@ async function main() {
     byNorm.get(n).push(x)
   }
 
+  const aliases = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "scripts/tft-item-icon-aliases.json"), "utf8"),
+  )
+
   const names = new Set()
-  for (const f of ["itemGuideArtifacts.json", "itemGuideAnima.json", "itemGuideDivine.json"]) {
+  for (const f of [
+    "itemGuideArtifacts.json",
+    "itemGuideAnima.json",
+    "itemGuideDivine.json",
+    "itemGuideEmblems.json",
+  ]) {
     const arr = JSON.parse(fs.readFileSync(path.join(ROOT, "src/data", f), "utf8"))
     for (const r of arr) names.add(r.name)
   }
+
+  const psionicNames = [
+    "Biomatter Preserver",
+    "Drone Uplink",
+    "Malware Matrix",
+    "Sympathetic Implant",
+    "Target-Lock Optics",
+    "Semiconductor",
+  ]
+  for (const n of psionicNames) names.add(n)
 
   /** CD has no separate Set17 row for non-Radiant Kayle sword — reuse Radiant art. */
   const MANUAL = {}
@@ -87,14 +131,32 @@ async function main() {
   const out = { ...MANUAL }
   for (const name of names) {
     if (out[name]) continue
-    const rows = byNorm.get(norm(name))
-    const it = pickItemRow(name, rows)
+    const lookupName = aliases[name] ?? name
+    const rows = byNorm.get(norm(lookupName))
+    const it = pickItemRow(lookupName, rows)
     if (!it) {
-      console.warn("[item icon] no tftitems match:", name)
+      console.warn("[item icon] no tftitems match:", name, lookupName !== name ? `(alias of ${lookupName})` : "")
       continue
     }
     const url = cdAssetUrl(it.squareIconPath)
     if (url) out[name] = url
+  }
+
+  /** Prefer set-scoped cdragon bundle icons (exact per apiName / tier). */
+  const enUsRes = await fetch(EN_US_URL)
+  if (enUsRes.ok) {
+    const enUs = await enUsRes.json()
+    const enUsByName = new Map()
+    for (const row of enUs.items || []) {
+      if (row?.name) enUsByName.set(row.name, row)
+    }
+    for (const name of names) {
+      const lookupName = aliases[name] ?? name
+      const row = enUsByName.get(name) ?? enUsByName.get(lookupName)
+      if (!row?.icon) continue
+      const url = cdragonBundleIconUrl(row.icon)
+      if (url) out[name] = url
+    }
   }
 
   const dest = path.join(ROOT, "src/data/itemGuideCdnIconUrls.json")

@@ -1,7 +1,8 @@
 import { useMemo, useState, useEffect } from 'react'
 import { unitIconUrl } from '@/utils/unitDisplay'
-import { GameIcon } from '@/components/GameIcon'
-import { itemIconUrl, itemIconSlug } from '@/utils/itemDisplay'
+import { IconWithFallback } from '@/components/IconWithFallback'
+import { itemIconSlug } from '@/utils/itemDisplay'
+import { itemPortraitUrls } from '@/utils/iconResolver'
 import { unitMatchKey } from '@/utils/unitDisplay'
 import { normalizeItemId } from '@/shared/gameEngine'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
@@ -137,7 +138,7 @@ export function ItemsGuide({
           inputStyle={guideSearchInputStyle}
         />
         <GuideFilterGroup label="Tag">
-          {(['all', 'component', 'finished', 'radiant', 'artifact', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
+          {(['all', 'component', 'finished', 'radiant', 'artifact', 'emblem', 'psionic', 'anima', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
             <FilterPill key={tag} selected={tagFilter === tag} onClick={() => setTagFilter(tag)}>
               {tag}
             </FilterPill>
@@ -156,7 +157,7 @@ export function ItemsGuide({
       <div className="grid grid-cols-3 gap-3">
         {filtered.map((item, index) => (
           <ItemCard
-            key={item.apiName}
+            key={`${item.apiName}::${item.name}`}
             item={item}
             index={index}
             onClick={() => handleItemClick(item)}
@@ -185,11 +186,10 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
       </div>
 
       <div className="flex items-start gap-3 mb-2">
-        <GameIcon
-          src={item.iconUrl}
-          fallbackSrc={itemIconUrl(item.name)}
-          width={40}
-          height={40}
+        <IconWithFallback
+          urls={itemPortraitUrls(item.name, item.iconUrl)}
+          alt={item.name}
+          size={40}
           style={{ borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
         />
         <div className="text-white text-sm font-bold">{item.name}</div>
@@ -258,11 +258,10 @@ function ItemDetail({ item, backLabel, onBack, onItemSelect }: { item: ItemRecip
 
       {/* Item Name + Tier */}
       <div className="flex items-center gap-4 mb-8" style={{ animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both' }}>
-        <GameIcon
-          src={item.iconUrl}
-          fallbackSrc={itemIconUrl(item.name)}
-          width={48}
-          height={48}
+        <IconWithFallback
+          urls={itemPortraitUrls(item.name, item.iconUrl)}
+          alt={item.name}
+          size={48}
           style={{ borderRadius: 8, objectFit: 'cover', border: '1px solid var(--color-ally-border)' }}
         />
         <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white' }}>{item.name}</h2>

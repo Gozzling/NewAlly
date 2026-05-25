@@ -21,11 +21,16 @@ export function enrichCanonicalMatch(match: CanonicalMatch): CanonicalMatch {
         traits: catalog?.traits.length ? catalog.traits : unit.traits,
         knownInCatalog: Boolean(catalog),
         items: unit.items.map((item) => {
-          const itemCat = lookupItem(item.name) ?? lookupItem(item.displayName);
+          const itemCat =
+            lookupItem(item.name)
+            ?? lookupItem(item.displayName);
+          const guideName = itemCat?.name ?? item.displayName;
+          const fallbackIcon = itemIconUrl(guideName);
+          const resolvedIcon = itemCat?.iconUrl ?? item.iconUrl;
           return {
             ...item,
-            displayName: itemCat?.name ?? item.displayName,
-            iconUrl: itemCat?.iconUrl ?? item.iconUrl ?? itemIconUrl(itemCat?.name ?? item.displayName),
+            displayName: guideName,
+            iconUrl: resolvedIcon && resolvedIcon !== fallbackIcon ? resolvedIcon : null,
             components: itemCat?.components ?? item.components,
             knownInCatalog: Boolean(itemCat),
           };

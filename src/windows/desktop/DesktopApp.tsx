@@ -475,7 +475,10 @@ export function DesktopApp() {
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [headerSearch, setHeaderSearch] = useState('');
   const [matchHistorySummonerPrefill, setMatchHistorySummonerPrefill] = useState<string | null>(null);
+  const [matchHistoryExpandedMatchId, setMatchHistoryExpandedMatchId] = useState<string | null>(null);
   const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
+  const [selectedAugmentName, setSelectedAugmentName] = useState<string | null>(null);
+  const [selectedTraitName, setSelectedTraitName] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<'online' | 'issues' | 'offline' | 'unknown'>('unknown');
   // Unit Guide filters
@@ -510,7 +513,10 @@ export function DesktopApp() {
     page: activePage,
     selectedUnitId,
     selectedItemName,
+    selectedAugmentName,
+    selectedTraitName,
     matchHistorySummonerPrefill,
+    matchHistoryExpandedMatchId,
     unitQuery,
     unitCostFilter,
     unitTierFilter,
@@ -526,7 +532,10 @@ export function DesktopApp() {
     activePage,
     selectedUnitId,
     selectedItemName,
+    selectedAugmentName,
+    selectedTraitName,
     matchHistorySummonerPrefill,
+    matchHistoryExpandedMatchId,
     unitQuery,
     unitCostFilter,
     unitTierFilter,
@@ -544,7 +553,10 @@ export function DesktopApp() {
     setActivePage(snap.page);
     setSelectedUnitId(snap.selectedUnitId);
     setSelectedItemName(snap.selectedItemName);
+    setSelectedAugmentName(snap.selectedAugmentName);
+    setSelectedTraitName(snap.selectedTraitName);
     setMatchHistorySummonerPrefill(snap.matchHistorySummonerPrefill);
+    setMatchHistoryExpandedMatchId(snap.matchHistoryExpandedMatchId);
     setUnitQuery(snap.unitQuery);
     setUnitCostFilter(snap.unitCostFilter);
     setUnitTierFilter(snap.unitTierFilter);
@@ -605,6 +617,14 @@ export function DesktopApp() {
     setSelectedUnitId(null)
   }, [])
 
+  const clearSelectedAugmentName = useCallback(() => {
+    setSelectedAugmentName(null)
+  }, [])
+
+  const clearSelectedTraitName = useCallback(() => {
+    setSelectedTraitName(null)
+  }, [])
+
   const handleMatchHistoryItemNavigate = useCallback((itemName: string) => {
     pushNav();
     setActivePage('items');
@@ -622,6 +642,23 @@ export function DesktopApp() {
     setUnitCostFilter('all');
     setUnitTierFilter('all');
     setSelectedUnitId(canonical);
+  }, [pushNav]);
+
+  const handleMatchHistoryAugmentNavigate = useCallback((augmentName: string) => {
+    pushNav();
+    setActivePage('augments');
+    setAugmentQuery('');
+    setAugmentTierFilter('all');
+    setAugmentTagFilter('all');
+    setSelectedAugmentName(augmentName);
+  }, [pushNav]);
+
+  const handleMatchHistoryTraitNavigate = useCallback((traitName: string) => {
+    pushNav();
+    setActivePage('traits');
+    setSynergyQuery('');
+    setSynergyTypeFilter('all');
+    setSelectedTraitName(traitName);
   }, [pushNav]);
 
   function handleGlobalSearchPick(s: SearchSuggestion) {
@@ -931,8 +968,12 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
             <MatchHistory
               summonerSearchPrefill={matchHistorySummonerPrefill}
               onSummonerSearchPrefillApplied={clearMatchHistorySummonerPrefill}
+              expandedMatchId={matchHistoryExpandedMatchId}
+              onExpandedMatchIdChange={setMatchHistoryExpandedMatchId}
               onItemNavigate={handleMatchHistoryItemNavigate}
               onUnitNavigate={handleMatchHistoryUnitNavigate}
+              onAugmentNavigate={handleMatchHistoryAugmentNavigate}
+              onTraitNavigate={handleMatchHistoryTraitNavigate}
             />
           ) : activePage === 'units' ? (
             <UnitGuide
@@ -954,6 +995,10 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
               setQuery={setSynergyQuery}
               typeFilter={synergyTypeFilter}
               setTypeFilter={setSynergyTypeFilter}
+              initialTrait={selectedTraitName}
+              onInitialTraitApplied={clearSelectedTraitName}
+              crossNavBackLabel={navBackLabel}
+              onCrossNavBack={goBack}
               onSynergySelect={(synergyId) => console.log('Selected synergy:', synergyId)}
             />
           ) : activePage === 'augments' ? (
@@ -964,6 +1009,10 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
               setTierFilter={setAugmentTierFilter}
               tagFilter={augmentTagFilter}
               setTagFilter={setAugmentTagFilter}
+              initialAugment={selectedAugmentName}
+              onInitialAugmentApplied={clearSelectedAugmentName}
+              crossNavBackLabel={navBackLabel}
+              onCrossNavBack={goBack}
               onAugmentSelect={(augmentId) => console.log('Selected augment:', augmentId)}
             />
           ) : activePage === 'god-boons' ? (
