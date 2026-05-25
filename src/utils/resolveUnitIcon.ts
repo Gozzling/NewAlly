@@ -1,7 +1,6 @@
 import fallbackSeedJson from '@/data/fallback-seed.json'
 import type { Unit } from '@/data/units'
 import type { FallbackSeed } from '@/types/fallbackSeed'
-import { normalizeChampionId } from '@/shared/gameEngine'
 import { normalizeCdragonPath } from '@/utils/tftAssetPath'
 import { isPlayableRosterUnit } from '@/lib/unitRosterFilter'
 import { encodePublicIconFilename } from '@/utils/publicAssetUrl'
@@ -12,6 +11,11 @@ const FALLBACK_SEED = fallbackSeedJson as unknown as FallbackSeed
 
 function unitMatchKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function normalizeChampionId(rawId: string): string {
+  if (!rawId.startsWith('TFT')) return rawId
+  return rawId.split('_').at(-1) ?? rawId
 }
 
 const ICON_SLUG_BY_MATCH_KEY: Record<string, string> = {
