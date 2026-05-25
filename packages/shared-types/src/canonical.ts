@@ -72,6 +72,10 @@ export interface CanonicalMatch {
   augments: CanonicalAugmentSlot[];
   traits: CanonicalTraitSlot[];
   syncStatus?: "pending" | "synced" | "failed";
+  /** Riot queue id when source is riot_api (1100 = ranked). */
+  queueId?: number | null;
+  /** Ranked LP delta from Riot skill_tree when available. */
+  lpChange?: number | null;
 }
 
 export type ValidationSeverity = "error" | "warn" | "info";

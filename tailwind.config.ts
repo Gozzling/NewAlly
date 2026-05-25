@@ -27,6 +27,10 @@ const config: Config = {
           border:  'var(--color-ally-border)',
           borderBright: 'var(--color-ally-border-bright)',
           hover:   'var(--color-ally-hover)',
+          chrome:  'var(--color-ally-chrome)',
+          elevated:'var(--color-ally-elevated)',
+          inactive:'var(--color-ally-inactive)',
+          label:   'var(--color-ally-label)',
           surface0: 'var(--color-ally-surface0)',
           surface1: 'var(--color-ally-surface1)',
           surface2: 'var(--color-ally-surface2)',
@@ -49,12 +53,24 @@ const config: Config = {
         card: '12px',
         pill: '9999px',
       },
+      perspective: {
+        card: '1100px',
+        tight: '800px',
+      },
       boxShadow: {
-        accent: '0 0 12px rgba(0, 212, 255, 0.25)',
-        accentStrong: '0 0 20px rgba(0, 212, 255, 0.4), 0 0 40px rgba(0, 212, 255, 0.2)',
+        accent: '0 0 12px color-mix(in srgb, var(--color-ally-accent) 25%, transparent)',
+        accentStrong: '0 0 20px color-mix(in srgb, var(--color-ally-accent) 40%, transparent), 0 0 40px color-mix(in srgb, var(--color-ally-accent) 20%, transparent)',
         card:   '0 2px 8px rgba(0, 0, 0, 0.4)',
         cardHover: '0 4px 16px rgba(0, 0, 0, 0.5)',
         inner: 'inset 0 2px 4px rgba(0, 0, 0, 0.6)',
+        card3d:
+          '0 1px 0 color-mix(in srgb, var(--color-ally-border-bright) 45%, transparent), 0 4px 0 color-mix(in srgb, #000 35%, transparent), 0 14px 32px color-mix(in srgb, #000 70%, transparent)',
+        card3dHover:
+          '0 1px 0 color-mix(in srgb, var(--color-ally-accent) 50%, transparent), 0 8px 0 color-mix(in srgb, #000 40%, transparent), 0 22px 48px color-mix(in srgb, #000 75%, transparent), 0 0 28px color-mix(in srgb, var(--color-ally-accent) 22%, transparent)',
+        tierS:
+          '0 0 20px color-mix(in srgb, var(--color-placement-first) 35%, transparent), 0 14px 32px color-mix(in srgb, #000 70%, transparent)',
+        tierA:
+          '0 0 16px color-mix(in srgb, var(--color-placement-top4) 28%, transparent), 0 12px 28px color-mix(in srgb, #000 65%, transparent)',
       },
       keyframes: {
         pulse: {
@@ -84,6 +100,29 @@ const config: Config = {
           from: { opacity: '0', transform: 'translateY(-6px) scale(0.98)' },
           to: { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
+        'ally-card-rise': {
+          from: {
+            opacity: '0',
+            transform: 'translateY(18px) rotateX(10deg) scale(0.97)',
+          },
+          to: {
+            opacity: '1',
+            transform: 'translateY(0) rotateX(0) scale(1)',
+          },
+        },
+        'ally-shine-sweep': {
+          '0%': { transform: 'translateX(-120%) skewX(-14deg)', opacity: '0' },
+          '35%': { opacity: '0.55' },
+          '100%': { transform: 'translateX(220%) skewX(-14deg)', opacity: '0' },
+        },
+        'ally-stat-pop': {
+          from: { opacity: '0', transform: 'translateY(10px) scale(0.96)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'ally-sidebar-slide': {
+          from: { opacity: '0', transform: 'translateX(-14px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
       },
       animation: {
         pulse: 'pulse 3s ease-in-out infinite',
@@ -92,6 +131,10 @@ const config: Config = {
         wiggle: 'wiggle 2s ease-in-out infinite',
         'ally-page-in': 'ally-page-in 0.18s ease-out',
         'ally-dropdown-in': 'ally-dropdown-in 0.18s ease-out',
+        'ally-card-rise': 'ally-card-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'ally-shine-sweep': 'ally-shine-sweep 0.85s ease-out',
+        'ally-stat-pop': 'ally-stat-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'ally-sidebar-slide': 'ally-sidebar-slide 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

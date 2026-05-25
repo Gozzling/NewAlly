@@ -19,4 +19,9 @@ describe('isPlayableRosterUnit', () => {
   it('keeps normal roster units', () => {
     expect(isPlayableRosterUnit('TFT17_Aatrox', 'Aatrox')).toBe(true)
   })
+
+  it('keeps units when only display name is present', () => {
+    expect(isPlayableRosterUnit('', 'Ahri')).toBe(true)
+    expect(isPlayableRosterUnit(undefined, 'Kai\'Sa')).toBe(true)
+  })
 })

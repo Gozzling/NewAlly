@@ -1,8 +1,11 @@
 import type { CanonicalMatch, CanonicalTraitSlot } from "@ally/shared-types";
 import type { Match, MatchDetail, TftParticipant } from "@/types/riot";
 import { augmentSlotFromIdentifier } from "./augmentSnapshot";
+import { findRiotParticipant, isValidTftPlacement } from "./findRiotParticipant";
 import { legacyTraitNamesToSlots } from "./inferTraits";
 import { toCanonicalUnitSlots } from "./matchUnits";
+import { riotParticipantUnitBuilds } from "./riotUnitBuild";
+import { parseRiotSkillTreeLpChange } from "./riotLpChange";
 
 function normalizeCompName(
   traits: TftParticipant["traits"],
@@ -35,20 +38,16 @@ function participantToCanonical(
   detail: MatchDetail,
   participant: TftParticipant,
 ): CanonicalMatch {
-  const units = toCanonicalUnitSlots(
-    participant.units.map((u) => ({
-      name: u.character_id || u.name || "",
-      starLevel: u.tier > 0 ? u.tier : null,
-      items: u.itemNames ?? [],
-    })),
-  );
+  const units = toCanonicalUnitSlots(riotParticipantUnitBuilds(participant));
+  const queueId = detail.info.queue_id ?? null;
+  const placement = participant.placement;
 
   const traits = riotTraitsToCanonical(participant.traits);
 
   return {
     id: detail.metadata.match_id,
     source: "riot_api",
-    placement: participant.placement,
+    placement,
     level: participant.level,
     playedAt: detail.info.game_datetime,
     gameLengthSec: Math.round(detail.info.game_length),
@@ -56,6 +55,8 @@ function participantToCanonical(
     compLabel: normalizeCompName(participant.traits),
     summonerName: null,
     region: null,
+    queueId,
+    lpChange: parseRiotSkillTreeLpChange(participant.skill_tree, placement, queueId),
     units,
     augments: (participant.augments ?? [])
       .map((rawId) => augmentSlotFromIdentifier(rawId))
@@ -68,7 +69,7 @@ export function normalizeRiotMatchDetail(
   detail: MatchDetail,
   puuid: string,
 ): CanonicalMatch {
-  const me = detail.info.participants.find((p) => p.puuid === puuid);
+  const me = findRiotParticipant(detail, puuid);
   if (!me) {
     return {
       id: detail.metadata.match_id,
@@ -81,12 +82,18 @@ export function normalizeRiotMatchDetail(
       compLabel: null,
       summonerName: null,
       region: null,
+      queueId: detail.info.queue_id ?? null,
+      lpChange: null,
       units: [],
       augments: [],
       traits: [],
     };
   }
-  return participantToCanonical(detail, me);
+  const canonical = participantToCanonical(detail, me);
+  if (!isValidTftPlacement(canonical.placement)) {
+    return { ...canonical, placement: null };
+  }
+  return canonical;
 }
 
 /** Lossy path when only legacy `Match` is available (uses optional rich fields when present). */
@@ -119,6 +126,8 @@ export function normalizeLegacyRiotMatch(match: Match): CanonicalMatch {
     compLabel: match.comp,
     summonerName: null,
     region: null,
+    queueId: null,
+    lpChange: match.lpChange ?? null,
     units: toCanonicalUnitSlots(unitBuilds),
     augments: (match.augments ?? []).map((displayName) =>
       augmentSlotFromIdentifier(null, displayName),

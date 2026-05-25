@@ -103,14 +103,14 @@ export function PlayerSearch() {
           wrapperClassName="relative flex-1"
           listZIndex={100}
           leftSlot={
-            <Search className="pointer-events-none absolute left-3 top-1/2 z-[1] w-4 -translate-y-1/2 text-[#a1a1a1]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-[1] w-4 -translate-y-1/2 text-ally-muted" />
           }
-          inputClassName="w-full bg-ally-card border border-[#2a2a2a] rounded-lg py-2.5 pl-9 pr-3 text-sm text-white placeholder-[#a1a1a1] focus:outline-none focus:border-[#35c3e7]"
+          inputClassName="w-full bg-ally-card border border-ally-border rounded-lg py-2.5 pl-9 pr-3 text-sm text-white placeholder-ally-muted focus:outline-none focus:border-ally-accent"
         />
         <select
           value={region}
           onChange={(e) => setRegion(e.target.value as RiotRegion)}
-          className="bg-ally-card border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#35c3e7]"
+          className="bg-ally-card border border-ally-border rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-ally-accent"
         >
           {REGIONS.map((r) => (
             <option key={r.value} value={r.value}>
@@ -121,7 +121,7 @@ export function PlayerSearch() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-[#35c3e7] hover:bg-[#2aa8c8] text-black font-semibold px-4 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
+          className="bg-ally-accent hover:brightness-95 text-black font-semibold px-4 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           Search
@@ -129,8 +129,8 @@ export function PlayerSearch() {
       </form>
 
       {recentSearches.length > 0 && !player && (
-        <div className="bg-ally-card border border-[#2a2a2a] rounded-xl p-4">
-          <div className="text-[10px] uppercase tracking-widest text-[#a1a1a1] mb-2 flex items-center gap-1">
+        <div className="bg-ally-card border border-ally-border rounded-xl p-4">
+          <div className="text-[10px] uppercase tracking-widest text-ally-muted mb-2 flex items-center gap-1">
             <Clock className="w-3 h-3" /> Recent Searches
           </div>
           <div className="flex flex-wrap gap-2">
@@ -138,9 +138,9 @@ export function PlayerSearch() {
               <button
                 key={`${r.name}-${r.date}`}
                 onClick={() => { setQuery(r.name); setRegion(r.region as RiotRegion); }}
-                className="px-3 py-1.5 bg-[#181818] border border-[#2a2a2a] rounded-lg text-[11px] text-neutral-300 hover:border-[#35c3e7]/50 transition-colors"
+                className="px-3 py-1.5 bg-ally-bg border border-ally-border rounded-lg text-[11px] text-neutral-300 hover:border-ally-accent/50 transition-colors"
               >
-                {r.name} <span className="text-[#a1a1a1]">({r.region.toUpperCase()})</span>
+                {r.name} <span className="text-ally-muted">({r.region.toUpperCase()})</span>
               </button>
             ))}
           </div>
@@ -157,13 +157,13 @@ export function PlayerSearch() {
       {player && stats && (
         <>
           {/* Player card */}
-          <div className="flex items-center gap-4 bg-ally-card border border-[#2a2a2a] rounded-xl p-4">
-            <div className="w-12 h-12 bg-[#181818] rounded-full flex items-center justify-center border border-[#2a2a2a]">
-              <User className="w-6 h-6 text-[#a1a1a1]" />
+          <div className="flex items-center gap-4 bg-ally-card border border-ally-border rounded-xl p-4">
+            <div className="w-12 h-12 bg-ally-bg rounded-full flex items-center justify-center border border-ally-border">
+              <User className="w-6 h-6 text-ally-muted" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-lg font-bold text-white">{player.name}</div>
-              <div className="text-sm text-[#a1a1a1]">
+              <div className="text-sm text-ally-muted">
                 Level {player.level}
                 {player.tier && player.rank && (
                   <span className="ml-2">
@@ -179,19 +179,19 @@ export function PlayerSearch() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatCard label="Total Games" value={String(stats.totalMatches)} />
             <StatCard label="Top-4 Rate" value={`${stats.top4Rate}%`} valueClass="text-green-400" />
-            <StatCard label="Avg Placement" value={String(stats.avgPlacement)} valueClass="text-[#35c3e7]" />
+            <StatCard label="Avg Placement" value={String(stats.avgPlacement)} valueClass="text-ally-accent" />
             <StatCard label="Win Rate" value={`${stats.winRate}%`} valueClass="text-yellow-400" />
           </div>
 
           {/* Most played comps */}
           {stats.mostPlayedComps.length > 0 && (
-            <div className="bg-ally-card border border-[#2a2a2a] rounded-xl p-4">
-              <div className="text-[10px] uppercase tracking-widest text-[#a1a1a1] mb-3">Most Played Comps</div>
+            <div className="bg-ally-card border border-ally-border rounded-xl p-4">
+              <div className="text-[10px] uppercase tracking-widest text-ally-muted mb-3">Most Played Comps</div>
               <div className="space-y-2">
                 {stats.mostPlayedComps.map((c) => (
                   <div key={c.comp} className="flex items-center justify-between text-sm">
                     <span className="text-neutral-300">{c.comp}</span>
-                    <div className="flex items-center gap-3 text-[11px] text-[#a1a1a1]">
+                    <div className="flex items-center gap-3 text-[11px] text-ally-muted">
                       <span>{c.count} games</span>
                       <span className="text-green-400">{c.top4Rate}% top-4</span>
                     </div>
@@ -203,7 +203,7 @@ export function PlayerSearch() {
 
           {/* Match history */}
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-[#a1a1a1] mb-2">Match History</div>
+            <div className="text-[10px] uppercase tracking-widest text-ally-muted mb-2">Match History</div>
             <MatchTable matches={matches} />
           </div>
         </>

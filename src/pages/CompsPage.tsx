@@ -1,97 +1,171 @@
-import { useEffect, useState, useMemo } from 'react';
-import { CompCard } from '@/components/CompCard';
-import { CompFilters } from '@/components/CompFilters';
-import { StatCard } from '@/components/StatCard';
-import { Skeleton } from '@/components/Skeleton';
-import { META_COMPS } from '@/data/metaComps';
+import { useCallback, useMemo, useState } from 'react'
+import { CompCard } from '@/components/CompCard'
+import { CompFilters } from '@/components/CompFilters'
+import { GuideLayout } from '@/components/GuideLayout'
+import { SET_17_PATCH } from '@/meta/tftCurrentSet'
+import { ENRICHED_META_COMPS, type EnrichedMetaComp } from '@/lib/metaCompDisplay'
+import { guideCardBaseStyle, guideEmptyStateStyle, setGuideCardHover } from '@/lib/guideTokens'
+import { inferTraitsFromUnitNames } from '@/domain/normalize/inferTraits'
+import { useAppStore } from '@/store/useAppStore'
+import type { MetaComp } from '@/types/tft'
 
-/**
- * Comps page with loading skeleton placeholders.
- * Displays stat cards and a list of meta compositions.
- * While `loading` is true, all data-driven elements render skeletons.
- */
-export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilter: string; setCompTierFilter: (t: string) => void }) {
-  // Simulated loading state – replace with real data fetching as needed
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1500);
-    return () => clearTimeout(timer);
-  }, []);
+const PIN_STORAGE_KEY = 'tft-ally::pinned-meta-comps'
 
-  // Meta comps (sorted and tier‑annotated)
-  const sortedMetaComps = useMemo(() => {
-    return META_COMPS.map((comp, index) => {
-      const tier = index < 2 ? 'S' : index < 6 ? 'A' : index < 8 ? 'B' : index < 9 ? 'C' : 'D';
-      return { comp, tier };
-    });
-  }, []);
+function loadPinnedNames(): Set<string> {
+  try {
+    const raw = localStorage.getItem(PIN_STORAGE_KEY)
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return new Set()
+    return new Set(parsed.filter((x): x is string => typeof x === 'string'))
+  } catch {
+    return new Set()
+  }
+}
 
-  // Dummy aggregated stats – replace with real calculation if desired
+function savePinnedNames(names: Set<string>): void {
+  try {
+    localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify([...names]))
+  } catch {
+    /* ignore */
+  }
+}
+
+export interface CompsPageProps {
+  onNavigate?: (page: string) => void
+}
+
+export function CompsPage({ onNavigate }: CompsPageProps) {
+  const [tierFilter, setTierFilter] = useState('All')
+  const [search, setSearch] = useState('')
+  const [pinnedNames, setPinnedNames] = useState<Set<string>>(loadPinnedNames)
+
+  const addSavedComp = useAppStore((s) => s.addSavedComp)
+  const setPendingTeamBuilderComp = useAppStore((s) => s.setPendingTeamBuilderComp)
+  const setActiveGuideComp = useAppStore((s) => s.setActiveGuideComp)
+  const toggleGuideMode = useAppStore((s) => s.toggleGuideMode)
+
+  const handlePinToggle = useCallback((compName: string) => {
+    setPinnedNames((prev) => {
+      const next = new Set(prev)
+      if (next.has(compName)) next.delete(compName)
+      else next.add(compName)
+      savePinnedNames(next)
+      return next
+    })
+  }, [])
+
+  const handleImport = useCallback(
+    (comp: MetaComp) => {
+      addSavedComp({
+        id: `meta-${Date.now()}`,
+        name: comp.compName,
+        units: [...comp.requiredUnits],
+        timestamp: Date.now(),
+      })
+      setPendingTeamBuilderComp(comp)
+      onNavigate?.('team-builder')
+    },
+    [addSavedComp, setPendingTeamBuilderComp, onNavigate],
+  )
+
+  const handleOverlayToggle = useCallback(
+    (comp: MetaComp) => {
+      const traits = inferTraitsFromUnitNames(comp.requiredUnits).map((t) => t.displayName)
+      setActiveGuideComp({ units: [...comp.requiredUnits], traits })
+      toggleGuideMode(true)
+    },
+    [setActiveGuideComp, toggleGuideMode],
+  )
+
+  const filtered = useMemo(() => {
+    let list: EnrichedMetaComp[] = ENRICHED_META_COMPS
+    if (tierFilter !== 'All') {
+      list = list.filter((c) => c.tier === tierFilter)
+    }
+    const q = search.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (c) =>
+          c.compName.toLowerCase().includes(q) ||
+          c.requiredUnits.some((u) => u.toLowerCase().includes(q)) ||
+          c.carries.some((carry) => carry.name.toLowerCase().includes(q)),
+      )
+    }
+    const pinned = list.filter((c) => pinnedNames.has(c.compName))
+    const rest = list.filter((c) => !pinnedNames.has(c.compName))
+    return [...pinned, ...rest]
+  }, [tierFilter, search, pinnedNames])
+
   const stats = useMemo(() => {
-    const winRate = Math.round(50 + Math.random() * 20);
-    const avgPlace = Math.round(1 + Math.random() * 9);
-    const gamesPlayed = Math.round(20 + Math.random() * 30);
-    const top4Rate = Math.round(40 + Math.random() * 20);
-    return { winRate, avgPlace, gamesPlayed, top4Rate };
-  }, []);
+    const all = ENRICHED_META_COMPS
+    const avgWin = Math.round(all.reduce((a, c) => a + c.winRate, 0) / all.length)
+    const sTier = all.filter((c) => c.tier === 'S').length
+    const avgTop4 = Math.round(all.reduce((a, c) => a + c.top4Rate, 0) / all.length)
+    return { total: all.length, avgWin, sTier, avgTop4 }
+  }, [])
+
+  const statTiles = [
+    { label: 'Meta comps', value: String(stats.total) },
+    { label: 'Avg win', value: `${stats.avgWin}%` },
+    { label: 'S-tier', value: String(stats.sTier) },
+    { label: 'Avg top 4', value: `${stats.avgTop4}%` },
+  ]
 
   return (
-    <div className="flex gap-4">
-      {/* Sidebar filter */}
-      <CompFilters tier={compTierFilter} setTier={setCompTierFilter} />
+    <GuideLayout
+      sidebar={
+        <CompFilters
+          tier={tierFilter}
+          setTier={setTierFilter}
+          search={search}
+          setSearch={setSearch}
+          resultCount={filtered.length}
+        />
+      }
+    >
+      <p className="mb-3 font-display text-[10px] uppercase tracking-widest text-ally-muted">
+        Set {SET_17_PATCH.setNumber}: {SET_17_PATCH.setName} · Patch {SET_17_PATCH.patch} ·{' '}
+        {filtered.length} comps{pinnedNames.size > 0 ? ` · ${pinnedNames.size} pinned` : ''}
+      </p>
 
-      {/* Main content */}
-      <div className="flex flex-col gap-4 flex-1 overflow-y-auto bg-ally-bg p-4">
-        {/* Stat cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {['Win Rate', 'Avg Placement', 'Games Played', 'Top 4 Rate'].map((label, i) => (
-            <div key={label}>
-              {loading ? (
-                <div className="bg-ally-surface0 border border-ally-border rounded-xl p-4 shadow-card">
-                  {/* Sub‑label skeleton */}
-                  <Skeleton variant="rect" style={{ width: 80, height: 12, marginBottom: 4, borderRadius: 4 }} />
-                  {/* Value skeleton */}
-                  <Skeleton variant="rect" style={{ width: 60, height: 24, borderRadius: 4 }} />
-                </div>
-              ) : (
-                <StatCard label={label} value={Object.values(stats)[i].toString()} />
-              )}
+      {/* Stat Tiles */}
+      <div className="mb-3 grid grid-cols-4 gap-2">
+        {statTiles.map((tile, index) => (
+          <div
+            key={tile.label}
+            style={{
+              ...guideCardBaseStyle,
+              padding: '10px',
+              animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
+            }}
+            onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
+            onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
+          >
+            <div className="mb-1 font-display text-[9px] uppercase tracking-widest text-ally-inactive">
+              {tile.label}
             </div>
-          ))}
-        </div>
-
-        {/* Meta Compositions */}
-        <div className="text-xs uppercase tracking-widest text-ally-muted mb-4">Meta Comps</div>
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {[1, 2, 3].map((k) => (
-              <Skeleton
-                key={k}
-                variant="rect"
-                style={{ width: 420, height: 120, borderRadius: 8 }}
-              />
-            ))}
+            <div className="font-numbers text-lg font-bold text-ally-text">{tile.value}</div>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {sortedMetaComps
-              .filter(({ tier }) => compTierFilter === 'All' || tier === compTierFilter)
-              .map(({ comp, tier }) => (
-                <CompCard
-                  key={comp.compName}
-                  comp={{
-                    ...comp,
-                    tier,
-                    winRate: Math.round(50 + Math.random() * 20),
-                    top4Rate: Math.round(40 + Math.random() * 20),
-                    pickRate: Math.round(5 + Math.random() * 15),
-                    avgPlace: Math.round(1 + Math.random() * 9),
-                  }}
-                />
-              ))}
-          </div>
-        )}
+        ))}
       </div>
-    </div>
-  );
+
+      <div className="flex flex-col gap-2 pb-2">
+        {filtered.map((comp, index) => (
+          <CompCard
+            key={comp.compName}
+            comp={comp}
+            index={index}
+            isPinned={pinnedNames.has(comp.compName)}
+            onPinToggle={handlePinToggle}
+            onImport={handleImport}
+            onOverlayToggle={handleOverlayToggle}
+          />
+        ))}
+        {filtered.length === 0 ? (
+          <div style={guideEmptyStateStyle}>No comps match your filters. Try another tier or search term.</div>
+        ) : null}
+      </div>
+    </GuideLayout>
+  )
 }

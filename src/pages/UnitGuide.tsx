@@ -5,26 +5,22 @@ import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggesti
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildUnitGuideEntries, type UnitGuideEntry } from '@/lib/tftStaticMappers'
+import { normalizeChampionId } from '@/shared/gameEngine'
+import { resolveCanonicalUnitName, unitMatchKey } from '@/utils/unitDisplay'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
-
-/* ─── Design tokens ─── */
-const C = {
-  bg:         'var(--color-ally-bg)',
-  surface:    'var(--color-ally-card)',
-  border:     'var(--color-ally-border)',
-  accent:     'var(--color-ally-accent)',
-  accentDim:  'var(--color-ally-accent)15',
-  text:       'var(--color-ally-text)',
-  muted:      'var(--color-ally-muted)',
-  content:    'var(--color-ally-bg)',
-}
-
-const TIER_COLORS: Record<string, { text: string; bg: string; border: string }> = {
-  S: { text: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.3)' },
-  A: { text: '#4ade80', bg: 'rgba(74, 222, 128, 0.1)', border: 'rgba(74, 222, 128, 0.3)' },
-  B: { text: '#60a5fa', bg: 'rgba(96, 165, 250, 0.1)', border: 'rgba(96, 165, 250, 0.3)' },
-  C: { text: '#9ca3af', bg: 'rgba(156, 163, 175, 0.1)', border: 'rgba(156, 163, 175, 0.3)' },
-}
+import { GuideFilterGroup } from '@/components/GuideFilterGroup'
+import { GuideLayout } from '@/components/GuideLayout'
+import { FilterPill } from '@/components/FilterPill'
+import {
+  GUIDE_COLORS as C,
+  GUIDE_DETAIL_KEYFRAMES,
+  GUIDE_TIER_COLORS as TIER_COLORS,
+  guideCardBaseStyle,
+  guideContentStyle,
+  guideSearchInputStyle,
+  guideTierPillStyle,
+  setGuideCardHover,
+} from '@/lib/guideTokens'
 
 const COST_COLORS: Record<number, string> = {
   1: '#9aa4af',
@@ -43,24 +39,52 @@ interface UnitGuideProps {
   setTierFilter: (value: string) => void
   onUnitSelect: (unitId: string) => void
   initialUnit?: string | null
+  onInitialUnitApplied?: () => void
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
+}
+
+function findUnitGuideEntry(units: UnitGuideEntry[], raw: string): UnitGuideEntry | null {
+  const candidates = [raw, resolveCanonicalUnitName(raw), normalizeChampionId(raw)]
+  for (const candidate of candidates) {
+    const key = unitMatchKey(candidate)
+    const hit = units.find(
+      (u) =>
+        unitMatchKey(u.name) === key
+        || unitMatchKey(u.id) === key
+        || unitMatchKey(u.apiName) === key
+        || unitMatchKey(normalizeChampionId(u.apiName)) === key,
+    )
+    if (hit) return hit
+  }
+  return null
 }
 
 const UNIT_GUIDE_PLACEHOLDER_WORDS = ['Ahri', 'Jinx', 'Aatrox', 'Samira', 'Jhin', 'Fiora', "Kai'Sa"]
 
-export function UnitGuide({ query, setQuery, costFilter, setCostFilter, tierFilter, setTierFilter, onUnitSelect, initialUnit }: UnitGuideProps) {
+export function UnitGuide({
+  query,
+  setQuery,
+  costFilter,
+  setCostFilter,
+  tierFilter,
+  setTierFilter,
+  onUnitSelect,
+  initialUnit,
+  onInitialUnitApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: UnitGuideProps) {
   const tft = useTFTData()
   const units = useMemo(() => buildUnitGuideEntries(tft), [tft])
   const [selectedUnit, setSelectedUnit] = useState<UnitGuideEntry | null>(null)
 
-  // Set initial unit when provided
   useEffect(() => {
-    if (initialUnit) {
-      const unit = units.find(
-        (u) => u.name === initialUnit || u.id === initialUnit || u.apiName === initialUnit,
-      )
-      if (unit) setSelectedUnit(unit)
-    }
-  }, [initialUnit, units])
+    if (!initialUnit?.trim()) return
+    const unit = findUnitGuideEntry(units, initialUnit.trim())
+    if (unit) setSelectedUnit(unit)
+    onInitialUnitApplied?.()
+  }, [initialUnit, units, onInitialUnitApplied])
 
   const { placeholderAnimated: unitsSearchPlaceholder } = useTypewriterPlaceholder(
     UNIT_GUIDE_PLACEHOLDER_WORDS,
@@ -86,179 +110,86 @@ export function UnitGuide({ query, setQuery, costFilter, setCostFilter, tierFilt
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedUnit(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Units'
+
   if (selectedUnit) {
-    return <UnitDetail unit={selectedUnit} onBack={handleBack} />
+    return <UnitDetail unit={selectedUnit} backLabel={detailBackLabel} onBack={handleBack} />
   }
 
   return (
-    <div className="flex h-screen" style={{ animation: 'pageEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1)' }}>
-      {/* Left Sidebar */}
-      <div className="flex-shrink-0 flex flex-col" style={{
-        background: '#111111',
-        borderRight: '1px solid #2a2a2a',
-        padding: '16px',
-        width: '200px',
-        flexShrink: 0,
-        zIndex: 1,
-        position: 'relative',
-        animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
-      }}>
-        {/* Search Input */}
-        <SearchInputWithSuggestions
-          value={query}
-          onChange={setQuery}
-          placeholder={unitsSearchPlaceholder || 'Search units…'}
-          kinds={['unit']}
-          wrapperClassName="w-full mb-6"
-          listZIndex={80}
-          inputClassName="w-full"
-          inputStyle={{
-            width: '100%',
-            background: '#1a1a1a',
-            border: '1px solid #2a2a2a',
-            borderRadius: '6px',
-            padding: '7px 10px',
-            fontSize: '12px',
-            color: 'white',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
-        />
-
-        {/* Cost Filter */}
-        <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
-            Cost
-          </div>
-          <div className="flex flex-wrap gap-2">
+    <GuideLayout
+      extraKeyframes={GUIDE_DETAIL_KEYFRAMES}
+      sidebar={
+        <>
+          <SearchInputWithSuggestions
+            value={query}
+            onChange={setQuery}
+            placeholder={unitsSearchPlaceholder || 'Search units…'}
+            kinds={['unit']}
+            wrapperClassName="w-full mb-6"
+            listZIndex={80}
+            inputClassName="w-full focus-visible:ring-2 focus-visible:ring-ally-accent/40"
+            inputStyle={guideSearchInputStyle}
+          />
+          <GuideFilterGroup label="Cost">
             {(['all', 1, 2, 3, 4, 5] as const).map((cost) => (
-              <button
-                key={cost}
+              <FilterPill
+                key={String(cost)}
+                selected={costFilter === cost}
                 onClick={() => setCostFilter(cost)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: costFilter === cost ? '1px solid var(--color-ally-accent)40' : '1px solid #1a1a2e',
-                  background: costFilter === cost ? 'var(--color-ally-accent)10' : 'transparent',
-                  color: costFilter === cost ? 'var(--color-ally-accent)' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
               >
                 {cost === 'all' ? 'All' : cost}
-              </button>
+              </FilterPill>
             ))}
-          </div>
-        </div>
-
-        {/* Tier Filter */}
-        <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
-            Tier
-          </div>
-          <div className="flex flex-wrap gap-2">
+          </GuideFilterGroup>
+          <GuideFilterGroup label="Tier">
             {(['all', 'S', 'A', 'B', 'C'] as const).map((tier) => (
-              <button
+              <FilterPill
                 key={tier}
+                selected={tierFilter === tier}
                 onClick={() => setTierFilter(tier)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: tierFilter === tier ? '1px solid var(--color-ally-accent)40' : '1px solid #2a2a2a',
-                  background: tierFilter === tier ? 'var(--color-ally-accent)10' : 'transparent',
-                  color: tierFilter === tier ? 'var(--color-ally-accent)' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
               >
                 {tier}
-              </button>
+              </FilterPill>
             ))}
-          </div>
-        </div>
+          </GuideFilterGroup>
+        </>
+      }
+    >
+      <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="units" />
+      <div className="grid grid-cols-4 gap-2">
+        {filtered.map((unit, index) => (
+          <UnitCard
+            key={unit.id}
+            unit={unit}
+            index={index}
+            onClick={() => handleUnitClick(unit)}
+          />
+        ))}
       </div>
-
-      {/* Right Content */}
-      <div className="flex-1 overflow-y-auto" style={{
-        background: C.content,
-        padding: '16px',
-        animation: 'contentEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both',
-      }}>
-        <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="units" />
-        <div className="grid grid-cols-4 gap-2">
-          {filtered.map((unit, index) => (
-            <UnitCard
-              key={unit.id}
-              unit={unit}
-              index={index}
-              onClick={() => handleUnitClick(unit)}
-            />
-          ))}
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes pageEnter {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes sidebarEnter {
-          from { opacity: 0; transform: translateX(-20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes contentEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes cardEnter {
-          from { opacity: 0; transform: translateY(12px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes detailEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes statCardEnter {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes pillEnter {
-          from { opacity: 0; transform: scale(0.9); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-    </div>
+    </GuideLayout>
   )
 }
 
 function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: number; onClick: () => void }) {
-  const tierColors = TIER_COLORS[unit.tier] ?? TIER_COLORS.C
-
   return (
     <div
       className="relative overflow-hidden cursor-pointer"
       style={{
-        background: 'var(--color-ally-card)',
-        border: '1px solid var(--color-ally-border)',
-        borderRadius: '10px',
+        ...guideCardBaseStyle,
         padding: '0',
-        transition: 'all 0.15s ease',
         animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
       }}
       onClick={onClick}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-ally-accent)30'
-        e.currentTarget.style.transform = 'translateY(-1px)'
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = '#2a2a2a'
-        e.currentTarget.style.transform = 'translateY(0)'
-      }}
+      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
+      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
     >
       {/* Unit Icon */}
       <div
@@ -296,22 +227,11 @@ function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: numbe
               background: COST_COLORS[unit.cost],
             }}
           />
-          <div style={{ fontSize: '9px', color: '#555' }}>{unit.traits.slice(0, 2).join(' / ')}</div>
+          <div style={{ fontSize: '9px', color: 'var(--color-ally-inactive)' }}>{unit.traits.slice(0, 2).join(' / ')}</div>
         </div>
 
         {/* Tier Pill */}
-        <div
-          style={{
-            display: 'inline-block',
-            padding: '2px 6px',
-            borderRadius: '4px',
-            fontSize: '9px',
-            fontWeight: 600,
-            color: tierColors.text,
-            background: tierColors.bg,
-            border: `1px solid ${tierColors.border}`,
-          }}
-        >
+        <div style={guideTierPillStyle(unit.tier)}>
           {unit.tier}
         </div>
       </div>
@@ -319,15 +239,17 @@ function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: numbe
   )
 }
 
-function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void }) {
+function UnitDetail({ unit, backLabel, onBack }: { unit: UnitGuideEntry; backLabel: string; onBack: () => void }) {
   const tierColors = TIER_COLORS[unit.tier] ?? TIER_COLORS.C
 
   return (
-    <div className="h-full overflow-y-auto" style={{
-      background: C.content,
-      padding: '16px',
-      animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
-    }}>
+    <div
+      className="custom-scrollbar h-full overflow-y-auto"
+      style={{
+        ...guideContentStyle,
+        animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
+      }}
+    >
       {/* Back Button */}
       <button
         onClick={onBack}
@@ -339,7 +261,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
           borderRadius: '6px',
           background: 'transparent',
           border: '1px solid transparent',
-          color: '#555',
+          color: 'var(--color-ally-inactive)',
           cursor: 'pointer',
           transition: 'all 0.15s ease',
         }}
@@ -352,7 +274,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Units
+        ← {backLabel}
       </button>
 
       {/* Hero Section */}
@@ -364,8 +286,8 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
             borderRadius: '10px',
             overflow: 'hidden',
             flexShrink: 0,
-            background: '#1a1a1a',
-            border: '1px solid #2a2a2a',
+            background: 'var(--color-ally-elevated)',
+            border: '1px solid var(--color-ally-border)',
           }}
         >
           <GameIcon
@@ -391,7 +313,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
             >
               Cost {unit.cost}
             </div>
-            <div style={{ fontSize: '13px', color: '#555' }}>{unit.traits.join(' / ')}</div>
+            <div style={{ fontSize: '13px', color: 'var(--color-ally-inactive)' }}>{unit.traits.join(' / ')}</div>
           </div>
           <div
             style={{
@@ -430,7 +352,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
               animation: `statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) ${0.15 + i * 0.05}s both`,
             }}
           >
-            <div style={{ fontSize: '11px', color: '#555', marginBottom: '4px' }}>{stat.label}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', marginBottom: '4px' }}>{stat.label}</div>
             <div style={{ fontSize: '18px', fontWeight: 700, color: 'white' }}>{stat.value}</div>
           </div>
         ))}
@@ -438,21 +360,21 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
 
       {/* Ability Section */}
       <div style={{ marginBottom: '32px', animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.35s both' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Ability
         </div>
-        <div style={{ padding: '16px', borderRadius: '8px', background: '#1a1a1a', border: '1px solid #2a2a2a' }}>
+        <div style={{ padding: '16px', borderRadius: '8px', background: 'var(--color-ally-elevated)', border: '1px solid var(--color-ally-border)' }}>
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ally-accent)', marginBottom: '8px' }}>
             {unit.ability.name}
           </div>
           <div style={{ fontSize: '13px', color: '#ccc', marginBottom: '8px', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{unit.ability.description}</div>
-          <div style={{ fontSize: '11px', color: '#555' }}>{unit.ability.damage ? `Scaling: ${unit.ability.damage}` : ''}</div>
+          <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)' }}>{unit.ability.damage ? `Scaling: ${unit.ability.damage}` : ''}</div>
         </div>
       </div>
 
       {/* Best Items */}
       <div style={{ marginBottom: '32px', animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.4s both' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Best Items
         </div>
         <div className="flex flex-wrap gap-2">
@@ -478,7 +400,7 @@ function UnitDetail({ unit, onBack }: { unit: UnitGuideEntry; onBack: () => void
 
       {/* Best Comps */}
       <div style={{ animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.45s both' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Best Comps
         </div>
         <div className="flex flex-wrap gap-2">

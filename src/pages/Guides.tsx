@@ -53,7 +53,7 @@ export function Guides() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-[#a1a1a1] text-sm">Loading item recipes...</div>
+        <div className="text-ally-muted text-sm">Loading item recipes...</div>
       </div>
     )
   }
@@ -62,13 +62,13 @@ export function Guides() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a1a1a1]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ally-muted" />
           <input
             type="text"
             placeholder="Search items or components..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-ally-card border border-[#2a2a2a] rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-[#a1a1a1] focus:outline-none focus:border-[#35c3e7]"
+            className="w-full bg-ally-card border border-ally-border rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-ally-muted focus:outline-none focus:border-ally-accent"
           />
         </div>
         <div className="flex gap-1">
@@ -77,7 +77,7 @@ export function Guides() {
               key={c}
               onClick={() => setActiveCategory(c)}
               className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                activeCategory === c ? 'bg-[#252525] text-white' : 'text-[#a1a1a1] hover:text-white'
+                activeCategory === c ? 'bg-ally-hover text-white' : 'text-ally-muted hover:text-white'
               }`}
             >
               {c}
@@ -90,7 +90,7 @@ export function Guides() {
         {filtered.map((r) => (
           <div
             key={r.item}
-            className="bg-ally-card border border-[#2a2a2a] rounded-xl p-4 hover:border-[#35c3e7]/30 transition-colors"
+            className="bg-ally-card border border-ally-border rounded-xl p-4 hover:border-ally-accent/30 transition-colors"
           >
             <div className="flex items-center gap-2 mb-2">
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${categoryColors[r.category]}`}>
@@ -98,17 +98,17 @@ export function Guides() {
               </span>
             </div>
             <div className="text-sm font-semibold text-white mb-2">{r.item}</div>
-            <div className="flex gap-2 text-[11px] text-[#a1a1a1]">
-              <span className="px-2 py-1 bg-[#181818] border border-[#2a2a2a] rounded">{r.components[0]}</span>
-              <span className="text-[#a1a1a1]">+</span>
-              <span className="px-2 py-1 bg-[#181818] border border-[#2a2a2a] rounded">{r.components[1]}</span>
+            <div className="flex gap-2 text-[11px] text-ally-muted">
+              <span className="px-2 py-1 bg-ally-bg border border-ally-border rounded">{r.components[0]}</span>
+              <span className="text-ally-muted">+</span>
+              <span className="px-2 py-1 bg-ally-bg border border-ally-border rounded">{r.components[1]}</span>
             </div>
           </div>
         ))}
       </div>
 
       {filtered.length === 0 && (
-        <div className="text-center py-12 text-[#a1a1a1] text-sm">No items match your search.</div>
+        <div className="text-center py-12 text-ally-muted text-sm">No items match your search.</div>
       )}
     </div>
   )

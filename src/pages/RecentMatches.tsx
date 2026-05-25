@@ -6,20 +6,20 @@ import { resolveAugmentDisplayName } from '@/lib/augmentResolver'
 
 /* ─── Design tokens ─── */
 const C = {
-  bg:         '#181818',
+  bg:         'var(--color-ally-bg)',
   surface:    'var(--color-ally-card)',
-  border:     '#2a2a2a',
+  border:     'var(--color-ally-border)',
   accent:     'var(--color-ally-accent)',
   accentDim:  'color-mix(in srgb, var(--color-ally-accent) 14%, transparent)',
-  win:        '#34d399',
-  winDim:     'rgba(52,211,153,0.12)',
-  loss:       '#ef4444',
-  lossDim:    'rgba(239,68,68,0.12)',
-  text:       '#ffffff',
-  muted:      '#a1a1a1',
-  faint:      '#484848',
-  gold:       '#f59e0b',
-  goldDim:    'rgba(245,158,11,0.12)',
+  win:        'var(--color-placement-top4)',
+  winDim:     'color-mix(in srgb, var(--color-placement-top4) 12%, transparent)',
+  loss:       'var(--color-placement-bot4)',
+  lossDim:    'color-mix(in srgb, var(--color-placement-bot4) 12%, transparent)',
+  text:       'var(--color-ally-text)',
+  muted:      'var(--color-ally-muted)',
+  faint:      'var(--color-ally-inactive)',
+  gold:       'var(--color-placement-first)',
+  goldDim:    'color-mix(in srgb, var(--color-placement-first) 12%, transparent)',
 }
 
 /* ─── Helpers ─── */

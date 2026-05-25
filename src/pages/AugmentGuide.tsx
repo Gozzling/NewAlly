@@ -8,26 +8,21 @@ import { useTFTData } from '@/hooks/useTFTData'
 import { useGameDataAugments } from '@/hooks/useGameDataAugments'
 import type { GuideAugment } from '@/lib/augmentProjections'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
+import { GuideFilterGroup } from '@/components/GuideFilterGroup'
+import { GuideLayout } from '@/components/GuideLayout'
+import { FilterPill } from '@/components/FilterPill'
 import type { RecommendationIntent } from '@/types/recommendationIntent'
 import { recordRecommendationEvaluation } from '@/engine/recommendations/evaluation'
-
-/* ─── Design tokens ─── */
-const C = {
-  bg:         '#0e0e0e',
-  surface:    '#111111',
-  border:     '#2a2a2a',
-  accent:     '#35c3e7',
-  accentDim:  'rgba(53, 195, 231, 0.15)',
-  text:       '#ffffff',
-  muted:      '#9ca3af',
-  content:    '#0e0e0e',
-}
-
-const TIER_COLORS: Record<string, { text: string; bg: string; border: string; accent: string; glow: string }> = {
-  prismatic: { text: '#a855f7', bg: 'rgba(168, 85, 247, 0.1)', border: 'rgba(168, 85, 247, 0.3)', accent: '#a855f7', glow: '0 0 16px rgba(168, 85, 247, 0.15)' },
-  gold: { text: '#f0b429', bg: 'rgba(240, 180, 41, 0.1)', border: 'rgba(240, 180, 41, 0.3)', accent: '#f0b429', glow: 'none' },
-  silver: { text: '#9aa4af', bg: 'rgba(154, 164, 175, 0.1)', border: 'rgba(154, 164, 175, 0.3)', accent: '#9aa4af', glow: 'none' }
-}
+import {
+  GUIDE_AUGMENT_TIER_COLORS,
+  GUIDE_COLORS as C,
+  GUIDE_DETAIL_KEYFRAMES,
+  guideCardBaseStyle,
+  guideContentStyle,
+  guideElevatedPanelStyle,
+  guideSearchInputStyle,
+  setGuideCardHover,
+} from '@/lib/guideTokens'
 
 type Augment = GuideAugment
 
@@ -110,19 +105,8 @@ export function AugmentGuide({ query, setQuery, tierFilter, setTierFilter, tagFi
   }
 
   return (
-    <div className="flex h-screen" style={{ animation: 'pageEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1)' }}>
-      {/* Left Sidebar */}
-      <div className="flex-shrink-0 flex flex-col" style={{
-        background: '#111111',
-        borderRight: '1px solid #2a2a2a',
-        padding: '16px',
-        width: '200px',
-        flexShrink: 0,
-        zIndex: 1,
-        position: 'relative',
-        animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
-      }}>
-        {/* Search Input */}
+    <GuideLayout extraKeyframes={GUIDE_DETAIL_KEYFRAMES} sidebar={
+      <>
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
@@ -130,161 +114,69 @@ export function AugmentGuide({ query, setQuery, tierFilter, setTierFilter, tagFi
           kinds={['augment']}
           wrapperClassName="w-full mb-6"
           listZIndex={80}
-          inputClassName="w-full"
-          inputStyle={{
-            width: '100%',
-            background: C.surface,
-            border: `1px solid ${C.border}`,
-            borderRadius: '6px',
-            padding: '7px 10px',
-            fontSize: '12px',
-            color: 'white',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
+          inputClassName="w-full focus-visible:ring-2 focus-visible:ring-ally-accent/40"
+          inputStyle={guideSearchInputStyle}
         />
-
-        {/* Tier Filter */}
-        <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
-            Tier
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(['all', 'prismatic', 'gold', 'silver'] as const).map((tier) => (
-              <button
-                key={tier}
-                onClick={() => setTierFilter(tier)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: tierFilter === tier ? '1px solid #35c3e740' : '1px solid #1a1a2e',
-                  background: tierFilter === tier ? '#35c3e710' : 'transparent',
-                  color: tierFilter === tier ? '#35c3e7' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tier.charAt(0).toUpperCase() + tier.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Tag Filter */}
-        <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
-            Tag
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(['all', 'trait', 'economy', 'offense', 'defense', 'AP', 'mana', 'sustain', 'utility', 'crit', 'mobility', 'range', 'support'] as const).map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setTagFilter(tag)}
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  border: tagFilter === tag ? '1px solid #35c3e740' : '1px solid #2a2a2a',
-                  background: tagFilter === tag ? '#35c3e710' : 'transparent',
-                  color: tagFilter === tag ? '#35c3e7' : '#555',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Right Content */}
-      <div className="flex-1 overflow-y-auto" style={{
-        background: C.content,
-        padding: '16px',
-        animation: 'contentEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both',
-      }}>
-        <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="augments" />
-        <AugmentRecommendationsPanel
-          intent={recoIntent}
-          onIntentChange={handleRecoIntentChange}
-          showIntentPicker
-          surface="guide"
-          limit={5}
-          className="mb-4"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          {filtered.map((augment, index) => (
-            <AugmentCard
-              key={augment.id}
-              augment={augment}
-              index={index}
-              onClick={() => handleAugmentClick(augment)}
-            />
+        <GuideFilterGroup label="Tier">
+          {(['all', 'prismatic', 'gold', 'silver'] as const).map((tier) => (
+            <FilterPill key={tier} selected={tierFilter === tier} onClick={() => setTierFilter(tier)}>
+              {tier.charAt(0).toUpperCase() + tier.slice(1)}
+            </FilterPill>
           ))}
-        </div>
+        </GuideFilterGroup>
+        <GuideFilterGroup label="Tag">
+          {(['all', 'trait', 'economy', 'offense', 'defense', 'AP', 'mana', 'sustain', 'utility', 'crit', 'mobility', 'range', 'support'] as const).map((tag) => (
+            <FilterPill key={tag} selected={tagFilter === tag} onClick={() => setTagFilter(tag)}>
+              {tag}
+            </FilterPill>
+          ))}
+        </GuideFilterGroup>
+      </>
+    }>
+      <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="augments" />
+      <AugmentRecommendationsPanel
+        intent={recoIntent}
+        onIntentChange={handleRecoIntentChange}
+        showIntentPicker
+        surface="guide"
+        limit={5}
+        className="mb-4"
+      />
+      <div className="grid grid-cols-2 gap-3">
+        {filtered.map((augment, index) => (
+          <AugmentCard
+            key={augment.id}
+            augment={augment}
+            index={index}
+            onClick={() => handleAugmentClick(augment)}
+          />
+        ))}
       </div>
-
-      <style>{`
-        @keyframes pageEnter {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes sidebarEnter {
-          from { opacity: 0; transform: translateX(-20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes contentEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes cardEnter {
-          from { opacity: 0; transform: translateY(12px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes detailEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes statCardEnter {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes pillEnter {
-          from { opacity: 0; transform: scale(0.9); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-    </div>
+    </GuideLayout>
   )
 }
 
 function AugmentCard({ augment, index, onClick }: { augment: Augment; index: number; onClick: () => void }) {
-  const tierColors = TIER_COLORS[augment.tier] ?? TIER_COLORS.silver
+  const tierColors = GUIDE_AUGMENT_TIER_COLORS[augment.tier] ?? GUIDE_AUGMENT_TIER_COLORS.silver
+  const prismaticGlow = augment.tier === 'prismatic' ? tierColors.glow : 'none'
 
   return (
     <div
       className="relative overflow-hidden cursor-pointer"
       style={{
-        background: C.surface,
-        border: `1px solid ${C.border}`,
-        borderRadius: '10px',
+        ...guideCardBaseStyle,
         padding: '12px',
-        transition: 'all 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
         animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-        boxShadow: augment.tier === 'prismatic' ? tierColors.glow : 'none',
+        boxShadow: prismaticGlow,
       }}
       onClick={onClick}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = tierColors.accent
-        e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3)'
-        e.currentTarget.style.transform = 'scale(1.02)'
+        setGuideCardHover(e.currentTarget, true)
+        if (prismaticGlow !== 'none') e.currentTarget.style.boxShadow = prismaticGlow
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = C.border
-        e.currentTarget.style.boxShadow = augment.tier === 'prismatic' ? tierColors.glow : 'none'
-        e.currentTarget.style.transform = 'scale(1)'
+        setGuideCardHover(e.currentTarget, false)
+        e.currentTarget.style.boxShadow = prismaticGlow
       }}
     >
       {/* Left Border Accent */}
@@ -323,7 +215,7 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
       </div>
 
       {/* Description */}
-      <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.4', marginBottom: '8px', paddingLeft: '8px' }}>
+      <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', lineHeight: '1.4', marginBottom: '8px', paddingLeft: '8px' }}>
         {augment.description}
       </div>
 
@@ -333,7 +225,7 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
         style={{
           paddingLeft: '8px',
           paddingTop: '8px',
-          borderTop: `1px solid ${C.border}`,
+          borderTop: '1px solid var(--color-ally-border)',
         }}
       >
         <div>
@@ -361,12 +253,11 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
 }
 
 function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => void }) {
-  const tierColors = TIER_COLORS[augment.tier] ?? TIER_COLORS.silver
+  const tierColors = GUIDE_AUGMENT_TIER_COLORS[augment.tier] ?? GUIDE_AUGMENT_TIER_COLORS.silver
 
   return (
     <div className="h-full overflow-y-auto" style={{
-      background: C.content,
-      padding: '16px',
+      ...guideContentStyle,
       animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
     }}>
       {/* Back Button */}
@@ -380,13 +271,13 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
           borderRadius: '6px',
           background: 'transparent',
           border: '1px solid transparent',
-          color: '#555',
+          color: 'var(--color-ally-inactive)',
           cursor: 'pointer',
           transition: 'all 0.15s ease',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.color = C.accent
-          e.currentTarget.style.borderColor = C.accent
+          e.currentTarget.style.color = 'var(--color-ally-accent)'
+          e.currentTarget.style.borderColor = 'var(--color-ally-accent)'
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.color = '#555'
@@ -411,7 +302,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
           fallbackSrc={augmentIconUrl(augment.name)}
           width={44}
           height={44}
-          style={{ borderRadius: 8, objectFit: 'cover', border: '1px solid #2a2a2a' }}
+          style={{ borderRadius: 8, objectFit: 'cover', border: '1px solid var(--color-ally-border)' }}
         />
         <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white' }}>{augment.name}</h2>
         <div
@@ -431,17 +322,17 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
 
       {/* Description */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Description
         </div>
-        <div style={{ padding: '16px', borderRadius: '8px', background: '#1a1a1a', border: '1px solid #2a2a2a' }}>
+        <div style={guideElevatedPanelStyle}>
           <div style={{ fontSize: '13px', color: '#ccc' }}>{augment.description}</div>
         </div>
       </div>
 
       {/* Effect */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Effect
         </div>
         <div style={{ padding: '16px', borderRadius: '8px', background: '#111827', border: '1px solid #16162a' }}>
@@ -466,7 +357,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
               animation: `statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) ${0.15 + i * 0.1}s both`,
             }}
           >
-            <div style={{ fontSize: '11px', color: '#555', marginBottom: '4px' }}>{stat.label}</div>
+            <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', marginBottom: '4px' }}>{stat.label}</div>
             <div style={{ fontSize: '18px', fontWeight: 700, color: stat.color }}>{stat.value}</div>
           </div>
         ))}
@@ -474,7 +365,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
 
       {/* Best Comps */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
           Best Comps
         </div>
         <div className="flex flex-wrap gap-2">
@@ -486,9 +377,9 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
                 borderRadius: '6px',
                 fontSize: '13px',
                 fontWeight: 500,
-                background: C.accentDim,
-                border: `1px solid ${C.accent}`,
-                color: C.accent,
+                background: 'var(--color-ally-accent)10',
+                border: '1px solid var(--color-ally-accent)30',
+                color: 'var(--color-ally-accent)',
                 animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both`,
               }}
             >
@@ -501,7 +392,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
       {/* Synergies */}
       {augment.synergies.length > 0 && (
         <div style={{ marginBottom: '32px' }}>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+          <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
             Synergies
           </div>
           <div className="flex flex-wrap gap-2">
@@ -529,7 +420,7 @@ function AugmentDetail({ augment, onBack }: { augment: Augment; onBack: () => vo
       {/* Counters */}
       {augment.counters.length > 0 && (
         <div>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
+          <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
             Counters
           </div>
           <div className="flex flex-wrap gap-2">

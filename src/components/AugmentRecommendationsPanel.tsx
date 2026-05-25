@@ -9,6 +9,15 @@ import {
 import { useRecommendationDecisionFeedback } from '@/ui/recommendations/useRecommendationDecisionFeedback'
 import type { RecommendationSurface } from '@/engine/recommendations/evaluation'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
+import {
+  guideAccentPillStyle,
+  guideCardBaseStyle,
+  guideFilterButtonStyle,
+  guideIconFrameStyle,
+  guideSectionLabelStyle,
+  GUIDE_COLORS,
+  setGuideCardHover,
+} from '@/lib/guideTokens'
 import { RECOMMENDATION_INTENTS, type RecommendationIntent } from '@/types/recommendationIntent'
 import type { FormattedEntityRecommendation } from '@/ui/recommendations/formatExplanation'
 import type { TftGameState } from '@/types/tft'
@@ -46,35 +55,66 @@ function AugmentPickRow({
   onExplanationCollapsed?: () => void
 }) {
   const isPrimary = pick.displayRole === 'primary'
+  const iconSize = compact ? 28 : 32
 
   return (
-    <li className="rounded-md border bg-ally-card/80 p-2">
+    <li
+      style={{
+        ...guideCardBaseStyle,
+        padding: compact ? '8px' : '10px',
+        listStyle: 'none',
+      }}
+      onMouseEnter={onClick ? (e) => setGuideCardHover(e.currentTarget, true) : undefined}
+      onMouseLeave={onClick ? (e) => setGuideCardHover(e.currentTarget, false) : undefined}
+    >
       <button
         type="button"
         onClick={onClick}
-        className={clsx(
-          'flex w-full items-start gap-2 text-left',
-          onClick ? 'pointer-events-auto cursor-pointer hover:opacity-90' : 'pointer-events-none',
-        )}
+        style={{
+          display: 'flex',
+          width: '100%',
+          alignItems: 'flex-start',
+          gap: '8px',
+          textAlign: 'left',
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          cursor: onClick ? 'pointer' : 'default',
+          color: 'inherit',
+        }}
       >
         <GameIcon
           src={pick.iconUrl ?? augmentIconUrl(pick.name)}
           fallbackSrc={augmentIconUrl(pick.name)}
-          width={compact ? 28 : 32}
-          height={compact ? 28 : 32}
-          className="shrink-0 rounded-md border border-ally-border object-cover"
+          width={iconSize}
+          height={iconSize}
+          style={{ ...guideIconFrameStyle, width: iconSize, height: iconSize }}
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            {isPrimary && (
-              <span className="shrink-0 rounded bg-ally-accent/20 px-1 py-px font-mono text-[7px] font-bold uppercase tracking-wide text-ally-accent">
-                Pick
-              </span>
-            )}
-            <span className={clsx('truncate font-semibold text-ally-text', compact ? 'text-[10px]' : 'text-xs')}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {isPrimary ? (
+              <span style={guideAccentPillStyle(compact ? '7px' : '8px')}>Pick</span>
+            ) : null}
+            <span
+              style={{
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                fontSize: compact ? '10px' : '11px',
+                fontWeight: 600,
+                color: 'white',
+              }}
+            >
               {pick.name}
             </span>
-            <span className="ml-auto shrink-0 font-mono text-[8px] text-ally-muted">
+            <span
+              style={{
+                flexShrink: 0,
+                fontSize: compact ? '8px' : '9px',
+                color: GUIDE_COLORS.inactive,
+              }}
+            >
               {Math.round(pick.confidence * 100)}%
             </span>
           </div>
@@ -92,7 +132,9 @@ function AugmentPickRow({
               onExplanationCollapsed={onExplanationCollapsed}
             />
           ) : (
-            <p className="mt-1 text-[9px] text-ally-muted">Meta-ranked for {intent}</p>
+            <p style={{ marginTop: '4px', fontSize: '9px', color: GUIDE_COLORS.inactive }}>
+              Meta-ranked for {intent}
+            </p>
           )}
         </div>
       </button>
@@ -143,44 +185,69 @@ export function AugmentRecommendationsPanel({
 
   return (
     <section
-      className={clsx('rounded-lg border border-ally-border bg-ally-card/90', compact ? 'p-2' : 'p-3', className)}
+      className={className}
+      style={{
+        ...guideCardBaseStyle,
+        padding: compact ? '10px' : '12px',
+      }}
       aria-label="Augment recommendations"
     >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Sparkles className="h-3.5 w-3.5 shrink-0 text-ally-accent" aria-hidden />
-        <h3 className="font-display text-[10px] font-bold uppercase tracking-widest text-ally-muted">
-          Recommended augments
-        </h3>
-        <span className="rounded bg-ally-accent/15 px-1.5 py-0.5 font-mono text-[8px] uppercase text-ally-accent">
-          {intentBadge}
-        </span>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '8px',
+          marginBottom: '8px',
+        }}
+      >
+        <Sparkles
+          style={{ width: 14, height: 14, flexShrink: 0, color: 'var(--color-ally-accent)' }}
+          aria-hidden
+        />
+        <h3 style={{ ...guideSectionLabelStyle, marginBottom: 0 }}>Recommended augments</h3>
+        <span style={guideAccentPillStyle()}>{intentBadge}</span>
       </div>
 
-      {showIntentPicker && onIntentChange && (
-        <div className="mb-2 flex flex-wrap gap-1">
+      {showIntentPicker && onIntentChange ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
           {RECOMMENDATION_INTENTS.map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => onIntentChange(id)}
-              className={clsx(
-                'rounded px-2 py-0.5 text-[9px] font-medium transition-colors pointer-events-auto',
-                intent === id
-                  ? 'border border-ally-accent/40 bg-ally-accent/15 text-ally-accent'
-                  : 'border border-ally-border text-ally-muted hover:text-ally-text',
-              )}
+              style={guideFilterButtonStyle(intent === id)}
             >
               {id}
             </button>
           ))}
         </div>
-      )}
+      ) : null}
 
-      {hasExplanation && primaryAction && !effectiveCompression && (
-        <p className="mb-2 text-[10px] font-medium leading-snug text-ally-text">{primaryAction}</p>
-      )}
+      {hasExplanation && primaryAction && !effectiveCompression ? (
+        <p
+          style={{
+            marginBottom: '8px',
+            fontSize: '10px',
+            fontWeight: 500,
+            lineHeight: 1.35,
+            color: 'white',
+          }}
+        >
+          {primaryAction}
+        </p>
+      ) : null}
 
-      <ul className={clsx('space-y-1.5', compact && 'space-y-1')}>
+      <ul
+        className={clsx(compact && 'space-y-1')}
+        style={{
+          margin: 0,
+          padding: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: compact ? '6px' : '8px',
+        }}
+      >
         {formatted.map((pick) => (
           <AugmentPickRow
             key={pick.canonicalId}

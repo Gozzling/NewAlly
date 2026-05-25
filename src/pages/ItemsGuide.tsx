@@ -1,31 +1,27 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { unitIconUrl } from '@/utils/unitDisplay'
 import { GameIcon } from '@/components/GameIcon'
-import { itemIconUrl } from '@/utils/itemDisplay'
+import { itemIconUrl, itemIconSlug } from '@/utils/itemDisplay'
+import { unitMatchKey } from '@/utils/unitDisplay'
+import { normalizeItemId } from '@/shared/gameEngine'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildItemGuideEntries, type ItemGuideEntry } from '@/lib/tftStaticMappers'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
-
-/* ─── Design tokens ─── */
-const C = {
-  bg:         'var(--color-ally-bg)',
-  surface:    'var(--color-ally-card)',
-  border:     'var(--color-ally-border)',
-  accent:     'var(--color-ally-accent)',
-  accentDim:  'var(--color-ally-accent)15',
-  text:       'var(--color-ally-text)',
-  muted:      'var(--color-ally-muted)',
-  content:    'var(--color-ally-bg)',
-}
-
-const TIER_COLORS: Record<string, { text: string; bg: string; border: string; hover: string }> = {
-  S: { text: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', border: 'rgba(251, 191, 36, 0.2)', hover: '#fbbf24' },
-  A: { text: '#4ade80', bg: 'rgba(74, 222, 128, 0.1)', border: 'rgba(74, 222, 128, 0.2)', hover: '#4ade80' },
-  B: { text: '#60a5fa', bg: 'rgba(96, 165, 250, 0.1)', border: 'rgba(96, 165, 250, 0.2)', hover: '#60a5fa' },
-  C: { text: '#9ca3af', bg: 'rgba(156, 163, 175, 0.1)', border: 'rgba(156, 163, 175, 0.2)', hover: '#9ca3af' }
-}
+import { GuideFilterGroup } from '@/components/GuideFilterGroup'
+import { GuideLayout } from '@/components/GuideLayout'
+import { FilterPill } from '@/components/FilterPill'
+import {
+  GUIDE_DETAIL_KEYFRAMES,
+  guideAccentPillStyle,
+  guideCardBaseStyle,
+  guideContentStyle,
+  guideSearchInputStyle,
+  guideSectionLabelStyle,
+  guideTierPillStyle,
+  setGuideCardHover,
+} from '@/lib/guideTokens'
 
 type ItemRecipe = ItemGuideEntry
 
@@ -37,19 +33,56 @@ interface ItemsGuideProps {
   tierFilter: string
   setTierFilter: (value: string) => void
   onItemSelect: (itemName: string) => void
+  /** Open detail view for this item (e.g. deep link from Match History). */
+  initialItem?: string | null
+  onInitialItemApplied?: () => void
+  /** When set, detail back returns to the prior page instead of the item list. */
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
 }
 
 const ITEMS_GUIDE_PLACEHOLDER_WORDS = ['Rabadon', 'Blue Buff', 'Warmog', 'Infinity Edge']
 
-export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilter, setTierFilter, onItemSelect }: ItemsGuideProps) {
+function findItemGuideEntry(items: ItemGuideEntry[], raw: string): ItemGuideEntry | null {
+  const candidates = [raw, normalizeItemId(raw), itemIconSlug(raw)]
+  for (const candidate of candidates) {
+    const key = unitMatchKey(candidate)
+    const hit = items.find(
+      (item) =>
+        unitMatchKey(item.name) === key ||
+        unitMatchKey(item.apiName) === key ||
+        unitMatchKey(normalizeItemId(item.apiName)) === key,
+    )
+    if (hit) return hit
+  }
+  return null
+}
+
+export function ItemsGuide({
+  query,
+  setQuery,
+  tagFilter,
+  setTagFilter,
+  tierFilter,
+  setTierFilter,
+  onItemSelect,
+  initialItem = null,
+  onInitialItemApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: ItemsGuideProps) {
   const tft = useTFTData()
   const items = useMemo(() => buildItemGuideEntries(tft), [tft])
   const [selectedItem, setSelectedItem] = useState<ItemRecipe | null>(null)
 
-  const placeholderWords = useMemo(
-    () => items.slice(0, 12).map((i) => i.name),
-    [items],
-  )
+  useEffect(() => {
+    if (!initialItem?.trim()) return
+    const hit = findItemGuideEntry(items, initialItem.trim())
+    if (hit) setSelectedItem(hit)
+    onInitialItemApplied?.()
+  }, [initialItem, items, onInitialItemApplied])
+
+  const placeholderWords = useMemo(() => items.slice(0, 12).map((i) => i.name), [items])
 
   const { placeholderAnimated: itemsSearchPlaceholder } = useTypewriterPlaceholder(
     placeholderWords.length > 0 ? placeholderWords : ITEMS_GUIDE_PLACEHOLDER_WORDS,
@@ -77,22 +110,22 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedItem(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Items'
+
   if (selectedItem) {
-    return <ItemDetail item={selectedItem} onBack={handleBack} onItemSelect={onItemSelect} />
+    return <ItemDetail item={selectedItem} backLabel={detailBackLabel} onBack={handleBack} onItemSelect={onItemSelect} />
   }
 
   return (
-    <div className="flex h-screen" style={{ animation: 'pageEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1)' }}>
-      {/* Left Sidebar */}
-<aside className="flex-shrink-0 flex flex-col w-64 p-4 bg-ally-card border-r border-ally-border" style={{
-          zIndex: 1,
-          position: 'relative',
-          animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
-        }}>
-        {/* Search Input */}
+    <GuideLayout extraKeyframes={GUIDE_DETAIL_KEYFRAMES} sidebar={
+      <>
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
@@ -100,136 +133,54 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
           kinds={['item']}
           wrapperClassName="w-full mb-6"
           listZIndex={80}
-          inputClassName="w-full"
-          inputStyle={{
-            width: '100%',
-            background: C.surface,
-            border: `1px solid ${C.border}`,
-            borderRadius: '6px',
-            padding: '7px 10px',
-            fontSize: '12px',
-            color: 'white',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
+          inputClassName="w-full focus-visible:ring-2 focus-visible:ring-ally-accent/40"
+          inputStyle={guideSearchInputStyle}
         />
-
-        {/* Tag Filter */}
-        <div>
-          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
-            Tag
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(['all', 'component', 'finished', 'radiant', 'artifact', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
-                <button
-                  key={tag}
-                  onClick={() => setTagFilter(tag)}
-                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tagFilter === tag ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
-                >
-                  {tag}
-                </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Tier Filter */}
-        <div>
-          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
-            Tier
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(['all', 'S', 'A', 'B', 'C'] as const).map((tier) => (
-                <button
-                  key={tier}
-                  onClick={() => setTierFilter(tier)}
-                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tierFilter === tier ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
-                >
-                  {tier}
-                </button>
-            ))}
-          </div>
-        </div>
-      </aside>
-
-      {/* Right Content */}
-      <div className="flex-1 overflow-y-auto bg-ally-bg p-4" style={{
-        animation: 'contentEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both',
-      }}>
-        <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="items" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {filtered.map((item, index) => (
-            <ItemCard
-              key={item.apiName}
-              item={item}
-              index={index}
-              onClick={() => handleItemClick(item)}
-            />
+        <GuideFilterGroup label="Tag">
+          {(['all', 'component', 'finished', 'radiant', 'artifact', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
+            <FilterPill key={tag} selected={tagFilter === tag} onClick={() => setTagFilter(tag)}>
+              {tag}
+            </FilterPill>
           ))}
-        </div>
+        </GuideFilterGroup>
+        <GuideFilterGroup label="Tier">
+          {(['all', 'S', 'A', 'B', 'C'] as const).map((tier) => (
+            <FilterPill key={tier} selected={tierFilter === tier} onClick={() => setTierFilter(tier)}>
+              {tier}
+            </FilterPill>
+          ))}
+        </GuideFilterGroup>
+      </>
+    }>
+      <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="items" />
+      <div className="grid grid-cols-3 gap-3">
+        {filtered.map((item, index) => (
+          <ItemCard
+            key={item.apiName}
+            item={item}
+            index={index}
+            onClick={() => handleItemClick(item)}
+          />
+        ))}
       </div>
-
-      <style>{`
-        @keyframes pageEnter {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes sidebarEnter {
-          from { opacity: 0; transform: translateX(-20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes contentEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes cardEnter {
-          from { opacity: 0; transform: translateY(12px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes detailEnter {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes statCardEnter {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes pillEnter {
-          from { opacity: 0; transform: scale(0.9); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-    </div>
+    </GuideLayout>
   )
 }
 
 function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; onClick: () => void }) {
-  const tierColors = TIER_COLORS[item.tier] ?? TIER_COLORS.C
-
   return (
     <div
       className="relative overflow-hidden cursor-pointer bg-ally-card border border-ally-border rounded-card p-3 transition-all"
       style={{
+        ...guideCardBaseStyle,
+        padding: '12px',
         animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
       }}
       onClick={onClick}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = tierColors.hover
-        e.currentTarget.style.transform = 'translateY(-1px)'
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = C.border
-        e.currentTarget.style.transform = 'translateY(0)'
-      }}
+      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
+      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
     >
-      {/* Tier Badge */}
-      <div
-        className="absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold"
-        style={{
-          color: tierColors.text,
-          background: tierColors.bg,
-          border: `1px solid ${tierColors.border}`,
-        }}
-      >
+      <div className="absolute top-2 right-2" style={guideTierPillStyle(item.tier)}>
         {item.tier}
       </div>
 
@@ -245,10 +196,9 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
       </div>
 
       {/* Components */}
-      <div className="text-gray-400 text-[10px] mb-2">{item.components.join(' + ')}</div>
+      <div className="mb-2 text-[10px] text-ally-inactive">{item.components.join(' + ')}</div>
 
-      {/* Effect */}
-      <div className="text-gray-400 text-xs line-clamp-2" style={{ lineHeight: '1.4' }}>
+      <div className="line-clamp-2 text-xs text-ally-inactive" style={{ lineHeight: '1.4' }}>
         {item.effect}
       </div>
 
@@ -273,13 +223,10 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
   )
 }
 
-function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: () => void; onItemSelect: (unitName: string) => void }) {
-  const tierColors = TIER_COLORS[item.tier] ?? TIER_COLORS.C
-
+function ItemDetail({ item, backLabel, onBack, onItemSelect }: { item: ItemRecipe; backLabel: string; onBack: () => void; onItemSelect: (unitName: string) => void }) {
   return (
     <div className="h-full overflow-y-auto" style={{
-      background: C.content,
-      padding: '16px',
+      ...guideContentStyle,
       animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
     }}>
       {/* Back Button */}
@@ -293,20 +240,20 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
           borderRadius: '6px',
           background: 'transparent',
           border: '1px solid transparent',
-          color: '#555',
+          color: 'var(--color-ally-inactive)',
           cursor: 'pointer',
           transition: 'all 0.15s ease',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.color = C.accent
-          e.currentTarget.style.borderColor = C.accent
+          e.currentTarget.style.color = 'var(--color-ally-accent)'
+          e.currentTarget.style.borderColor = 'var(--color-ally-accent)'
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.color = '#555'
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Items
+        ← {backLabel}
       </button>
 
       {/* Item Name + Tier */}
@@ -316,40 +263,26 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
           fallbackSrc={itemIconUrl(item.name)}
           width={48}
           height={48}
-          style={{ borderRadius: 8, objectFit: 'cover', border: `1px solid ${C.border}` }}
+          style={{ borderRadius: 8, objectFit: 'cover', border: '1px solid var(--color-ally-border)' }}
         />
         <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white' }}>{item.name}</h2>
-        <div
-          style={{
-            padding: '6px 12px',
-            borderRadius: '6px',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: tierColors.text,
-            background: tierColors.bg,
-            border: `1px solid ${tierColors.border}`,
-          }}
-        >
+        <div style={{ ...guideTierPillStyle(item.tier), fontSize: '13px', padding: '6px 12px' }}>
           {item.tier} Tier
         </div>
       </div>
 
       {/* Components */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-          Components
-        </div>
+        <div style={guideSectionLabelStyle}>Components</div>
         <div className="flex gap-3">
           {item.components.map((component, i) => (
             <div
               key={component}
               style={{
+                ...guideCardBaseStyle,
                 padding: '6px 12px',
-                borderRadius: '6px',
                 fontSize: '13px',
                 fontWeight: 500,
-                background: C.surface,
-                border: `1px solid ${C.border}`,
                 animation: `statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) ${0.15 + i * 0.1}s both`,
               }}
             >
@@ -361,10 +294,8 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
 
       {item.stats ? (
         <div style={{ marginBottom: '32px' }}>
-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-            Stats
-          </div>
-          <div style={{ padding: '16px', borderRadius: '8px', background: C.surface, border: `1px solid ${C.border}` }}>
+          <div style={guideSectionLabelStyle}>Stats</div>
+          <div style={{ ...guideCardBaseStyle, padding: '16px' }}>
             <div style={{ fontSize: '13px', color: '#b8e8f5', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{item.stats}</div>
           </div>
         </div>
@@ -372,31 +303,22 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
 
       {/* Effect */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-          Effect
-        </div>
-        <div style={{ padding: '16px', borderRadius: '8px', background: C.surface, border: `1px solid ${C.border}` }}>
+        <div style={guideSectionLabelStyle}>Effect</div>
+        <div style={{ ...guideCardBaseStyle, padding: '16px' }}>
           <div style={{ fontSize: '13px', color: '#ccc', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{item.effect}</div>
         </div>
       </div>
 
       {/* Tags */}
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-          Tags
-        </div>
+        <div style={guideSectionLabelStyle}>Tags</div>
         <div className="flex flex-wrap gap-2">
           {item.tags.map((tag, i) => (
             <span
               key={tag}
               style={{
+                ...guideAccentPillStyle('13px'),
                 padding: '6px 12px',
-                borderRadius: '6px',
-                fontSize: '13px',
-                fontWeight: 500,
-                background: C.accentDim,
-                border: `1px solid ${C.accent}`,
-                color: C.accent,
                 animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both`,
               }}
             >
@@ -408,9 +330,7 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
 
       {/* Best On */}
       <div>
-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-          Best On
-        </div>
+        <div style={guideSectionLabelStyle}>Best On</div>
         <div className="flex gap-4">
           {item.bestOn.map((unit, i) => (
             <div
@@ -425,7 +345,7 @@ function ItemDetail({ item, onBack, onItemSelect }: { item: ItemRecipe; onBack: 
                 style={{width:'48px',height:'48px',borderRadius:'8px',objectFit:'cover'}}
                 onError={(e) => { e.currentTarget.parentElement!.style.display='none' }}
               />
-              <div style={{ fontSize: '11px', color: '#555' }}>{unit}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)' }}>{unit}</div>
             </div>
           ))}
         </div>

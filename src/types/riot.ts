@@ -48,12 +48,17 @@ export interface TftParticipant {
   units: Array<{
     character_id: string
     itemNames: string[]
+    /** Legacy / alternate item id list from Riot (string ids or numeric ids). */
+    items?: Array<string | number>
     name: string
     rarity: number
     tier: number
   }>
   augments: string[]
   puuid: string
+  /** Undocumented — ranked LP delta at 10× scale in EventSkill_PlacementDelta. */
+  skill_tree?: Record<string, number>
+  win?: boolean
 }
 
 export interface TftMatchInfo {

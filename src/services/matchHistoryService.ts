@@ -1,9 +1,11 @@
 import type { EnrichedMatch } from '@ally/shared-types'
 import type { Match, MatchDetail, RiotRegion } from '../types/riot'
 import { pipelineLegacyRiotMatch, pipelinePersonalMatch, pipelineRiotMatchDetail } from '@/domain/pipeline'
+import { findRiotParticipant } from '@/domain/normalize/findRiotParticipant'
+import { parseRiotSkillTreeLpChange } from '@/domain/normalize/riotLpChange'
+import { riotParticipantUnitBuilds } from '@/domain/normalize/riotUnitBuild'
 import { canonicalToLegacyMatch } from '@/domain/legacyAdapter'
 import { normalizeAugmentDisplayName } from '@/shared/augmentParse'
-import { normalizeChampionId, normalizeItemId } from '@/shared/gameEngine'
 import { fetchMatchIds, fetchMatchDetail, regionToMatchRegion, RiotApiError } from './riotApiClient'
 import { getCache, setCache, removeCache, ONE_DAY } from './storageService'
 import { supabase, hasSupabase } from './supabaseClient'
@@ -134,7 +136,7 @@ function normalizeCompName(traits: { name: string; num_units: number }[]): strin
 function parseMatch(detail: MatchDetail, puuid: string): Match {
   console.log('[MH] parseMatch called:', { matchId: detail.metadata.match_id, puuid })
   const info = detail.info
-  const me = info.participants.find((p) => p.puuid === puuid)
+  const me = findRiotParticipant(detail, puuid)
   if (!me) {
     console.warn('[MH] Participant not found in match:', { matchId: detail.metadata.match_id, puuid })
     return {
@@ -151,10 +153,10 @@ function parseMatch(detail: MatchDetail, puuid: string): Match {
     }
   }
 
-  const unitBuilds = me.units.map((u) => ({
-    name: normalizeChampionId(u.character_id || u.name || ''),
-    starLevel: u.tier > 0 ? u.tier : null,
-    items: (u.itemNames ?? []).map((raw) => normalizeItemId(raw)).filter(Boolean),
+  const unitBuilds = riotParticipantUnitBuilds(me).map((u) => ({
+    name: u.name,
+    starLevel: u.starLevel ?? null,
+    items: u.items ?? [],
   }))
   const unitNames = unitBuilds.map((u) => u.name)
 
@@ -183,6 +185,7 @@ function parseMatch(detail: MatchDetail, puuid: string): Match {
     augments: (me.augments ?? []).map((a) => normalizeAugmentDisplayName(a)).filter(Boolean),
     traits,
     comp: normalizeCompName(me.traits),
+    lpChange: parseRiotSkillTreeLpChange(me.skill_tree, me.placement, info.queue_id) ?? undefined,
   }
   console.log('[MH] parseMatch returned:', { matchId: match.matchId, placement: match.placement, level: match.level })
   return match

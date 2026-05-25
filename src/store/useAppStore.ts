@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { PlayerMatchHistorySummary } from "@ally/shared-types";
-import type { TftGameState, BoardUnit } from "../types/tft";
+import type { TftGameState, BoardUnit, MetaComp } from "../types/tft";
 import type { PlayerCard, RiotRegion, Match } from "../types/riot";
 import type { Unit } from "../data/units";
 import type { Synergy } from "../data/synergies";
@@ -123,6 +123,8 @@ export interface AppState {
   overlayPanels: OverlayPanels;
   favoriteComps: string[];
   savedComps: SavedComp[];
+  /** Comp queued from Comps page → applied on Team Builder mount. */
+  pendingTeamBuilderComp: MetaComp | null;
   activeGuideComp: ActiveGuideComp | null;
   guideModeEnabled: boolean;
   personalMatches: PersonalMatchRecord[];
@@ -153,6 +155,7 @@ export interface AppState {
   addSavedComp: (comp: SavedComp) => void;
   removeSavedComp: (id: string) => void;
   loadSavedComp: (id: string) => void;
+  setPendingTeamBuilderComp: (comp: MetaComp | null) => void;
   setActiveGuideComp: (comp: ActiveGuideComp | null) => void;
   toggleGuideMode: (enabled: boolean) => void;
   setPersonalMatches: (matches: PersonalMatchRecord[]) => void;
@@ -284,6 +287,7 @@ export const useAppStore = create<AppState>(
     overlayPanels: DEFAULT_OVERLAY_PANELS,
     favoriteComps: loadStoredFavorites(),
     savedComps: STORED_SAVED_COMPS,
+    pendingTeamBuilderComp: null,
     activeGuideComp: null,
     guideModeEnabled: false,
     personalMatches: [],
@@ -437,6 +441,9 @@ export const useAppStore = create<AppState>(
         const traits = Object.keys(traitCounts);
         return { activeGuideComp: { units: comp.units, traits } };
       }),
+
+    setPendingTeamBuilderComp: (comp: MetaComp | null) =>
+      set(() => ({ pendingTeamBuilderComp: comp })),
 
     setActiveGuideComp: (comp: ActiveGuideComp | null) =>
       set(() => ({ activeGuideComp: comp })),

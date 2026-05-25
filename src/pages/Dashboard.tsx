@@ -6,25 +6,16 @@ import { Search, TrendingUp, LayoutGrid, Rocket, BadgeCheck } from 'lucide-react
 import { SET_17_PATCH } from '@/meta/tftCurrentSet'
 import { MetaCompsSkeleton } from '@/components/AllyLoading'
 
-const TIERS = ['S', 'A', 'B', 'C'] as const
-type Tier = (typeof TIERS)[number]
+import { COMP_TIERS, ENRICHED_META_COMPS, type EnrichedMetaComp } from '@/lib/metaCompDisplay'
 
-// Default tier assignment (round-robin since data lacks tiers)
-function assignTiers(comps: MetaComp[]): Array<MetaComp & { tier: Tier; winRate: number; pickRate: number }> {
-  const tierOrder: Tier[] = ['S', 'A', 'A', 'B', 'B', 'B', 'C', 'C']
-  return comps.map((c, i) => ({
-    ...c,
-    tier: tierOrder[i % tierOrder.length],
-    winRate: 50 + Math.round(Math.random() * 15),
-    pickRate: 5 + Math.round(Math.random() * 20),
-  }))
-}
+const TIERS = COMP_TIERS
+type Tier = (typeof TIERS)[number]
 
 export function Dashboard() {
   const [activeTier, setActiveTier] = useState<Tier | 'all'>('all')
   const [search, setSearch] = useState('')
-  const [comps, setComps] = useState<Array<MetaComp & { tier: Tier; winRate: number; pickRate: number }>>([])
-  const [loading, setLoading] = useState(true);
+  const [comps, setComps] = useState<EnrichedMetaComp[]>([])
+  const [loading, setLoading] = useState(true)
   const [pinnedCompNames, setPinnedCompNames] = useState<Set<string>>(new Set());
   const handlePinToggle = useCallback((compName: string) => {
     setPinnedCompNames(prev => {
@@ -44,13 +35,8 @@ export function Dashboard() {
   }, []);
 
   useEffect(() => {
-    fetch('./metaComps.json')
-      .then((r) => r.json())
-      .then((data: MetaComp[]) => {
-        setComps(assignTiers(data))
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
+    setComps(ENRICHED_META_COMPS)
+    setLoading(false)
   }, [])
 
   const filtered = useMemo(() => {
@@ -91,14 +77,14 @@ export function Dashboard() {
   return (
     <div className="space-y-5">
       {/* Set 17 Badge */}
-      <div className="flex items-center gap-3 bg-ally-card border border-[#2a2a2a] rounded-lg p-3">
-        <div className="w-9 h-9 rounded-lg bg-[#35c3e7]/10 flex items-center justify-center text-[#35c3e7]">
+      <div className="flex items-center gap-3 bg-ally-card border border-ally-border rounded-lg p-3">
+        <div className="w-9 h-9 rounded-lg bg-ally-accent/10 flex items-center justify-center text-ally-accent">
           <Rocket className="w-5 h-5" />
         </div>
         <div className="flex-1">
           <div className="text-subheading font-bold text-white flex items-center gap-1.5">
             Set {SET_17_PATCH.setNumber}: {SET_17_PATCH.setName}
-            <BadgeCheck className="w-3.5 h-3.5 text-[#35c3e7]" />
+            <BadgeCheck className="w-3.5 h-3.5 text-ally-accent" />
           </div>
           <div className="text-caption text-neutral-400">Current patch: {SET_17_PATCH.patch} &middot; {SET_17_PATCH.tftPatch}</div>
         </div>
@@ -108,26 +94,26 @@ export function Dashboard() {
       {/* Header stats */}
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Total Comps" value={String(comps.length)} subtext="Meta viable builds" />
-        <StatCard label="Avg Win Rate" value={`${avgWinRate}%`} valueClass="text-[#35c3e7]" />
+        <StatCard label="Avg Win Rate" value={`${avgWinRate}%`} valueClass="text-ally-accent" />
         <StatCard label="S-Tier" value={String(comps.filter((c) => c.tier === 'S').length)} valueClass="text-yellow-400" />
       </div>
 
       {/* Search + Tabs */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a1a1a1]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ally-muted" />
           <input
             type="text"
             placeholder="Search comps, units, traits..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-ally-card border border-[#2a2a2a] rounded-lg pl-9 pr-3 py-2 text-body text-white placeholder-[#a1a1a1] focus:outline-none focus:border-[#35c3e7]"
+            className="w-full bg-ally-card border border-ally-border rounded-lg pl-9 pr-3 py-2 text-body text-white placeholder-ally-muted focus:outline-none focus:border-ally-accent"
           />
         </div>
-        <div className="flex gap-1 bg-ally-card border border-[#2a2a2a] rounded-lg p-1">
+        <div className="flex gap-1 bg-ally-card border border-ally-border rounded-lg p-1">
           <button
             onClick={() => setActiveTier('all')}
-            className={`px-3 py-1.5 rounded text-caption font-medium transition-colors ${activeTier === 'all' ? 'bg-[#252525] text-white' : 'text-[#a1a1a1] hover:text-white'}`}
+            className={`px-3 py-1.5 rounded text-caption font-medium transition-colors ${activeTier === 'all' ? 'bg-ally-hover text-white' : 'text-ally-muted hover:text-white'}`}
           >
             <LayoutGrid className="w-3.5 h-3.5 inline mr-1" />
             All
@@ -145,7 +131,7 @@ export function Dashboard() {
                       : t === 'B'
                         ? 'bg-blue-500/20 text-blue-400'
                         : 'bg-neutral-500/20 text-neutral-400'
-                  : 'text-[#a1a1a1] hover:text-white'
+                  : 'text-ally-muted hover:text-white'
               }`}
             >
               {t}
@@ -156,7 +142,7 @@ export function Dashboard() {
 
       {/* Comp list */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-caption uppercase tracking-widest text-[#a1a1a1]">
+        <div className="flex items-center gap-2 text-caption uppercase tracking-widest text-ally-muted">
           <TrendingUp className="w-3.5 h-3.5" />
           {filtered.length} comps shown
         </div>
@@ -171,7 +157,7 @@ export function Dashboard() {
             />
           ))}
         {filtered.length === 0 && (
-          <div className="text-center py-12 text-[#a1a1a1] text-body">No comps match your search.</div>
+          <div className="text-center py-12 text-ally-muted text-body">No comps match your search.</div>
         )}
       </div>
     </div>

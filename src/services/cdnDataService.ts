@@ -242,10 +242,24 @@ function augmentTierFromIcon(row: CDragonItemRow): Augment["tier"] {
 
 function isJunkItemApi(api: string): boolean {
   return (
-    /ChampionItem|MarketOffering|CypherArmory|Consumable_|ThiefsGloves|_Chosen_|Carousel|Orbs|GoldGroup|Salvager|SizeUp|SpeedUp|ArmoryItem/i.test(
+    /ChampionItem|MarketOffering|CypherArmory|ThiefsGloves|_Chosen_|Carousel|Orbs|GoldGroup|Salvager|SizeUp|SpeedUp|ArmoryItem|Assist_/i.test(
       api,
-    ) || /^TFT1[14]_/i.test(api) || /^TFT16_Consumable_/i.test(api)
+    ) ||
+    /^TFT1[14]_/i.test(api) ||
+    /^TFT16_Consumable_/i.test(api) ||
+    /TFT_Item_Debug/i.test(api) ||
+    /TFT_Augment_/i.test(api) ||
+    /EmptyBag|GlamourItem|GrowingUp_SkipOption/i.test(api)
   )
+}
+
+/** Reject raw CDN names that still contain markup or unresolved tokens. */
+function isValidGuideItemDisplayName(name: string): boolean {
+  const n = name.trim()
+  if (!n) return false
+  if (/<[a-z]/i.test(n)) return false
+  if (/@/.test(n)) return false
+  return true
 }
 
 /** Finished components / set items — not augments, not shop champions, not PVE armory rows. */
@@ -414,7 +428,7 @@ export function transformItems(setItemApis: string[], itemsByApi: Map<string, CD
     if (!isGuideItemRow(row)) continue
     const displayName = formatTftText(row.name, row.effects)
     const effect = formatTftText(row.desc || "", row.effects)
-    if (!displayName || /@/.test(displayName)) continue
+    if (!isValidGuideItemDisplayName(displayName)) continue
     if (seen.has(displayName)) continue
     seen.add(displayName)
     const iconUrl = normalizeCdragonPath(row.icon)

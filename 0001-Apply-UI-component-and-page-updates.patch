@@ -1,0 +1,345 @@
+From 78d873e9e18d4fc9683d8bfe5a69f0fdde0e86b6 Mon Sep 17 00:00:00 2001
+From: BS Mat Bot <bot@bsmat.local>
+Date: Fri, 22 May 2026 13:28:53 +0200
+Subject: [PATCH] Apply UI component and page updates
+
+# Conflicts:
+#	src/windows/desktop/DesktopApp.tsx
+---
+ package-lock.json                  | 12 ++---
+ src/components/CompCard.tsx        | 16 +++---
+ src/components/CompFilters.tsx     | 34 ++++---------
+ src/pages/CompsPage.tsx            | 10 ++--
+ src/pages/ItemsGuide.tsx           | 80 ++++++++++--------------------
+ src/windows/desktop/DesktopApp.tsx |  7 ++-
+ 6 files changed, 57 insertions(+), 102 deletions(-)
+
+diff --git a/package-lock.json b/package-lock.json
+index 605b300..8b2a426 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2774,9 +2774,9 @@
+       }
+     },
+     "node_modules/brace-expansion": {
+-      "version": "5.0.5",
+-      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.5.tgz",
+-      "integrity": "sha512-VZznLgtwhn+Mact9tfiwx64fA9erHH/MCXEUfB/0bX/6Fz6ny5EGTXYltMocqg4xFAQZtnO3DHWWXi8RiuN7cQ==",
++      "version": "5.0.6",
++      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.6.tgz",
++      "integrity": "sha512-kLpxurY4Z4r9sgMsyG0Z9uzsBlgiU/EFKhj/h91/8yHu0edo7XuixOIH3VcJ8kkxs6/jPzoI6U9Vj3WqbMQ94g==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+@@ -5984,9 +5984,9 @@
+       "license": "ISC"
+     },
+     "node_modules/ws": {
+-      "version": "8.20.0",
+-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.20.0.tgz",
+-      "integrity": "sha512-sAt8BhgNbzCtgGbt2OxmpuryO63ZoDk/sqaB/znQm94T4fCEsy/yV+7CdC1kJhOU9lboAEU7R3kquuycDoibVA==",
++      "version": "8.20.1",
++      "resolved": "https://registry.npmjs.org/ws/-/ws-8.20.1.tgz",
++      "integrity": "sha512-It4dO0K5v//JtTXuPkfEOaI3uUN87iYPnqo/ZzqCoG3g8uhA66QUMs/SrM0YK7/NAu+r4LMh/9dq2A7k+rHs+w==",
+       "license": "MIT",
+       "engines": {
+         "node": ">=10.0.0"
+diff --git a/src/components/CompCard.tsx b/src/components/CompCard.tsx
+index b0efce7..723f589 100644
+--- a/src/components/CompCard.tsx
++++ b/src/components/CompCard.tsx
+@@ -12,11 +12,13 @@ interface CompCardProps {
+   comp: MetaComp & { tier?: string; winRate?: number; pickRate?: number; top4Rate?: number; avgPlace?: number }
+ }
+ 
+-const TIER_COLORS: Record<string, string> = {
+-  S: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40 shadow-[0_0_8px_rgba(234,179,8,0.2)]',
+-  A: 'bg-green-500/20 text-green-400 border-green-500/40 shadow-[0_0_8px_rgba(34,197,94,0.2)]',
+-  B: 'bg-blue-500/20 text-blue-400 border-blue-500/40 shadow-[0_0_8px_rgba(59,130,246,0.2)]',
+-  C: 'bg-neutral-500/20 text-neutral-400 border-neutral-500/40 shadow-[0_0_8px_rgba(115,115,115,0.2)]',
++// Map tier to token‑based colour classes (using the global ally accent)
++const COMP_TIER_COLORS: Record<string, string> = {
++  S: 'bg-ally-accent/20 text-ally-accent border border-ally-accent',
++  A: 'bg-ally-accent/25 text-ally-accent border border-ally-accent',
++  B: 'bg-ally-accent/15 text-ally-accent border border-ally-accent',
++  C: 'bg-ally-accent/10 text-ally-accent border border-ally-accent',
++  D: 'bg-ally-accent/5 text-ally-accent border border-ally-accent',
+ }
+ 
+ /**
+@@ -27,10 +29,10 @@ const TIER_COLORS: Record<string, string> = {
+ export const CompCard = memo(function CompCard({ comp, isPinned, onPinToggle, onImport, onOverlayToggle }: CompCardProps) {
+   const [expanded, setExpanded] = useState(false)
+   const tier = comp.tier ?? 'B'
+-  const tierCls = TIER_COLORS[tier] ?? TIER_COLORS.C
++  const tierCls = COMP_TIER_COLORS[tier] ?? COMP_TIER_COLORS.C
+ 
+   return (
+-    <div className="w-full bg-ally-card border border-ally-border rounded-lg p-4 shadow-card hover:shadow-cardHover transition-all duration-300">
++    <div className="w-full bg-ally-surface0 border border-ally-border rounded-card p-3 shadow-card hover:shadow-cardHover hover:border-ally-accent transition-colors duration-300">
+       <button
+         onClick={() => setExpanded(!expanded)}
+         className="w-full flex items-center gap-4 p-0 text-left hover:bg-ally-hover transition-colors"
+diff --git a/src/components/CompFilters.tsx b/src/components/CompFilters.tsx
+index 899c2b2..69b0ea6 100644
+--- a/src/components/CompFilters.tsx
++++ b/src/components/CompFilters.tsx
+@@ -1,45 +1,29 @@
+ export function CompFilters({ tier, setTier }: { tier: string; setTier: (t: string) => void }) {
+   const tiers = ['All', 'S', 'A', 'B', 'C', 'D'];
+   return (
+-    <div
+-      className="flex-shrink-0"
+-      style={{
+-        background: '#111111',
+-        borderRight: '1px solid #2a2a2a',
+-        padding: '16px',
+-        width: '200px',
++    <aside className="flex-shrink-0 w-64 p-4 bg-ally-card border-r border-ally-border" style={{
+         zIndex: 1,
+         position: 'relative',
+         animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
+-      }}
+-    >
++      }}>
+       {/* Tier Filter */}
+       <div>
+-        <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
++        <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
+           Tier
+         </div>
+         <div className="flex flex-wrap gap-2">
+           {tiers.map((t) => (
+-            <button
+-              key={t}
+-              onClick={() => setTier(t)}
+-              style={{
+-                padding: '3px 10px',
+-                borderRadius: '4px',
+-                fontSize: '11px',
+-                border: tier === t ? '1px solid #35c3e740' : '1px solid #2a2a2a',
+-                background: tier === t ? '#35c3e710' : 'transparent',
+-                color: tier === t ? '#35c3e7' : '#555',
+-                cursor: 'pointer',
+-                transition: 'all 0.15s ease',
+-              }}
+-            >
++<button
++                  key={t}
++                  onClick={() => setTier(t)}
++                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tier === t ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
++                >
+               {t}
+             </button>
+           ))}
+         </div>
+       </div>
+-    </div>
++    </aside>
+   );
+ }
+ 
+diff --git a/src/pages/CompsPage.tsx b/src/pages/CompsPage.tsx
+index 5900d6e..f08a137 100644
+--- a/src/pages/CompsPage.tsx
++++ b/src/pages/CompsPage.tsx
+@@ -41,13 +41,13 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
+       <CompFilters tier={compTierFilter} setTier={setCompTierFilter} />
+ 
+       {/* Main content */}
+-      <div className="flex flex-col gap-4 flex-1">
++      <div className="flex flex-col gap-4 flex-1 overflow-y-auto bg-ally-bg p-4">
+         {/* Stat cards */}
+         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+           {['Win Rate', 'Avg Placement', 'Games Played', 'Top 4 Rate'].map((label, i) => (
+             <div key={label}>
+               {loading ? (
+-                <div className="bg-ally-card border border-ally-border rounded-xl p-4 shadow-card">
++                <div className="bg-ally-surface0 border border-ally-border rounded-xl p-4 shadow-card">
+                   {/* Sub‑label skeleton */}
+                   <Skeleton variant="rect" style={{ width: 80, height: 12, marginBottom: 4, borderRadius: 4 }} />
+                   {/* Value skeleton */}
+@@ -61,9 +61,9 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
+         </div>
+ 
+         {/* Meta Compositions */}
+-        <div className="text-[11px] uppercase tracking-widest text-white mb-4">Meta Comps</div>
++        <div className="text-xs uppercase tracking-widest text-ally-muted mb-4">Meta Comps</div>
+         {loading ? (
+-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
++          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+             {[1, 2, 3].map((k) => (
+               <Skeleton
+                 key={k}
+@@ -73,7 +73,7 @@ export function CompsPage({ compTierFilter, setCompTierFilter }: { compTierFilte
+             ))}
+           </div>
+         ) : (
+-          <div className="grid grid-cols-1 gap-3">
++          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+             {sortedMetaComps
+               .filter(({ tier }) => compTierFilter === 'All' || tier === compTierFilter)
+               .map(({ comp, tier }) => (
+diff --git a/src/pages/ItemsGuide.tsx b/src/pages/ItemsGuide.tsx
+index 2ee39a6..a2266eb 100644
+--- a/src/pages/ItemsGuide.tsx
++++ b/src/pages/ItemsGuide.tsx
+@@ -87,16 +87,11 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
+   return (
+     <div className="flex h-screen" style={{ animation: 'pageEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1)' }}>
+       {/* Left Sidebar */}
+-      <div className="flex-shrink-0 flex flex-col" style={{
+-        background: '#111111',
+-        borderRight: '1px solid #2a2a2a',
+-        padding: '16px',
+-        width: '200px',
+-        flexShrink: 0,
+-        zIndex: 1,
+-        position: 'relative',
+-        animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
+-      }}>
++<aside className="flex-shrink-0 flex flex-col w-64 p-4 bg-ally-card border-r border-ally-border" style={{
++          zIndex: 1,
++          position: 'relative',
++          animation: 'sidebarEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both',
++        }}>
+         {/* Search Input */}
+         <SearchInputWithSuggestions
+           value={query}
+@@ -121,67 +116,47 @@ export function ItemsGuide({ query, setQuery, tagFilter, setTagFilter, tierFilte
+ 
+         {/* Tag Filter */}
+         <div>
+-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
++          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
+             Tag
+           </div>
+           <div className="flex flex-wrap gap-2">
+             {(['all', 'component', 'finished', 'radiant', 'artifact', 'offense', 'defense', 'AP', 'tank'] as const).map((tag) => (
+-              <button
+-                key={tag}
+-                onClick={() => setTagFilter(tag)}
+-                style={{
+-                  padding: '3px 10px',
+-                  borderRadius: '4px',
+-                  fontSize: '11px',
+-                  border: tagFilter === tag ? '1px solid #35c3e740' : '1px solid #2a2a2a',
+-                  background: tagFilter === tag ? '#35c3e710' : 'transparent',
+-                  color: tagFilter === tag ? '#35c3e7' : '#555',
+-                  cursor: 'pointer',
+-                  transition: 'all 0.15s ease',
+-                }}
+-              >
+-                {tag}
+-              </button>
++                <button
++                  key={tag}
++                  onClick={() => setTagFilter(tag)}
++                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tagFilter === tag ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
++                >
++                  {tag}
++                </button>
+             ))}
+           </div>
+         </div>
+ 
+         {/* Tier Filter */}
+         <div>
+-          <div style={{ fontSize: '10px', color: '#333', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px', marginTop: '16px' }}>
++          <div className="text-xs text-ally-muted uppercase tracking-wider mb-2 mt-4" >
+             Tier
+           </div>
+           <div className="flex flex-wrap gap-2">
+             {(['all', 'S', 'A', 'B', 'C'] as const).map((tier) => (
+-              <button
+-                key={tier}
+-                onClick={() => setTierFilter(tier)}
+-                style={{
+-                  padding: '3px 10px',
+-                  borderRadius: '4px',
+-                  fontSize: '11px',
+-                  border: tierFilter === tier ? '1px solid #35c3e740' : '1px solid #2a2a2a',
+-                  background: tierFilter === tier ? '#35c3e710' : 'transparent',
+-                  color: tierFilter === tier ? '#35c3e7' : '#555',
+-                  cursor: 'pointer',
+-                  transition: 'all 0.15s ease',
+-                }}
+-              >
+-                {tier}
+-              </button>
++                <button
++                  key={tier}
++                  onClick={() => setTierFilter(tier)}
++                  className={`px-2 py-1 rounded text-xs transition-colors cursor-pointer ${tierFilter === tier ? 'bg-ally-accent/10 border border-ally-accent text-ally-accent' : 'bg-transparent border border-ally-border text-ally-muted'}`}
++                >
++                  {tier}
++                </button>
+             ))}
+           </div>
+         </div>
+-      </div>
++      </aside>
+ 
+       {/* Right Content */}
+-      <div className="flex-1 overflow-y-auto" style={{
+-        background: C.content,
+-        padding: '16px',
++      <div className="flex-1 overflow-y-auto bg-ally-bg p-4" style={{
+         animation: 'contentEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.15s both',
+       }}>
+         <TFTStaticDataBanner meta={tft.meta} count={filtered.length} label="items" />
+-        <div className="grid grid-cols-3 gap-3">
++        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+           {filtered.map((item, index) => (
+             <ItemCard
+               key={item.apiName}
+@@ -232,13 +207,8 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
+ 
+   return (
+     <div
+-      className="relative overflow-hidden cursor-pointer"
++      className="relative overflow-hidden cursor-pointer bg-ally-card border border-ally-border rounded-card p-3 transition-all"
+       style={{
+-        background: C.surface,
+-        border: `1px solid ${C.border}`,
+-        borderRadius: '10px',
+-        padding: '12px',
+-        transition: 'all 0.15s ease',
+         animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
+       }}
+       onClick={onClick}
+diff --git a/src/windows/desktop/DesktopApp.tsx b/src/windows/desktop/DesktopApp.tsx
+index fddea09..fcade6c 100644
+--- a/src/windows/desktop/DesktopApp.tsx
++++ b/src/windows/desktop/DesktopApp.tsx
+@@ -12,7 +12,7 @@ import { CompsPage } from '@/pages/CompsPage';
+ import { AugmentGuide } from '@/pages/AugmentGuide';
+ import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
+ import { Settings } from '@/pages/Settings';
+-import { TokenReference } from '@/pages/TokenReference';
++
+ import { ThemeProvider } from '@/components/ThemeProvider';
+ import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
+ import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
+@@ -55,6 +55,7 @@ const NAV_TAB_DEFINITIONS = [
+       </svg>
+     ),
+   },
++
+   {
+     id: 'items',
+     label: 'Items',
+@@ -865,9 +866,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:
+               godFilter={godBoonGodFilter}
+               setGodFilter={setGodBoonGodFilter}
+             />
+-          ) : activePage === 'tokens' ? (
+-            <TokenReference />
+-          ) : activePage === 'settings' ? (
++            ) : activePage === 'settings' ? (
+             <Settings />
+           ) : (
+             <div className="flex items-center justify-center h-full">
+-- 
+2.53.0.windows.2
+
