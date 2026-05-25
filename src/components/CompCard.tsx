@@ -121,7 +121,7 @@ export const CompCard = memo(function CompCard({
         >
           {(
             [
-              { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
+              { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: isPinned ? 'Unpin' : 'Pin' },
               { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
               { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
             ] as const
@@ -131,6 +131,7 @@ export const CompCard = memo(function CompCard({
               type="button"
               onClick={onClick}
               title={label}
+              aria-label={label}
               style={{
                 padding: '6px',
                 borderRadius: '6px',
@@ -149,7 +150,7 @@ export const CompCard = memo(function CompCard({
                 e.currentTarget.style.borderColor = 'transparent'
               }}
             >
-              <Icon className="size-4" />
+              <Icon className="size-4" aria-hidden="true" />
             </button>
           ))}
         </div>
