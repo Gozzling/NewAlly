@@ -4,10 +4,9 @@
  */
 import { getFallbackSetData } from '@/services/cdnDataService'
 import { encodePublicIconFilename } from '@/utils/publicAssetUrl'
+import { unitMatchKey } from '@/utils/unitMatchKey'
 
-export function unitMatchKey(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
-}
+export { unitMatchKey } from '@/utils/unitMatchKey'
 
 /** Slug for `/public/unit-icons/<slug>.png` from Data Dragon (see scripts/download-unit-icons.mjs). */
 const ICON_SLUG_BY_MATCH_KEY: Record<string, string> = {

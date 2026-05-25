@@ -3,9 +3,23 @@ export const TFT_RANKED_QUEUE_ID = 1100;
 
 const PLACEMENT_DELTA_KEY = "EventSkill_PlacementDelta";
 
+function readPlacementDeltaRaw(
+  skillTree: Record<string, number> | undefined,
+): number | undefined {
+  if (!skillTree) return undefined;
+  const direct = skillTree[PLACEMENT_DELTA_KEY];
+  if (typeof direct === "number") return direct;
+  for (const [key, value] of Object.entries(skillTree)) {
+    if (key.includes("PlacementDelta") && typeof value === "number") {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 function isPlausibleLpDelta(lp: number, placement: number): boolean {
-  if (placement >= 1 && placement <= 4) return lp >= 0 && lp <= 100;
-  if (placement >= 5 && placement <= 8) return lp <= 0 && lp >= -100;
+  if (placement >= 1 && placement <= 4) return lp >= 0 && lp <= 150;
+  if (placement >= 5 && placement <= 8) return lp <= 0 && lp >= -150;
   return false;
 }
 
@@ -21,7 +35,7 @@ export function parseRiotSkillTreeLpChange(
   if (queueId !== TFT_RANKED_QUEUE_ID) return null;
   if (typeof placement !== "number" || placement < 1 || placement > 8) return null;
 
-  const raw = skillTree?.[PLACEMENT_DELTA_KEY];
+  const raw = readPlacementDeltaRaw(skillTree);
   if (typeof raw !== "number") return null;
   if (raw === 0) return 0;
 

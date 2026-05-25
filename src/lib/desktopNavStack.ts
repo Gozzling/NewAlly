@@ -3,7 +3,10 @@ export type DesktopNavSnapshot = {
   page: string
   selectedUnitId: string | null
   selectedItemName: string | null
+  selectedAugmentName: string | null
+  selectedTraitName: string | null
   matchHistorySummonerPrefill: string | null
+  matchHistoryExpandedMatchId: string | null
   unitQuery: string
   unitCostFilter: number | 'all'
   unitTierFilter: string

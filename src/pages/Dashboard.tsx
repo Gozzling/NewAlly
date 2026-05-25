@@ -5,18 +5,30 @@ import { StatCard } from '../components/StatCard'
 import { Search, TrendingUp, LayoutGrid, Rocket, BadgeCheck } from 'lucide-react'
 import { SET_17_PATCH } from '@/meta/tftCurrentSet'
 import { MetaCompsSkeleton } from '@/components/AllyLoading'
+import { inferTraitsFromUnitNames } from '@/domain/normalize/inferTraits'
+import { useAppStore } from '@/store/useAppStore'
 
 import { COMP_TIERS, ENRICHED_META_COMPS, type EnrichedMetaComp } from '@/lib/metaCompDisplay'
 
 const TIERS = COMP_TIERS
 type Tier = (typeof TIERS)[number]
 
-export function Dashboard() {
+export interface DashboardProps {
+  onNavigate?: (page: string) => void
+}
+
+export function Dashboard({ onNavigate }: DashboardProps) {
   const [activeTier, setActiveTier] = useState<Tier | 'all'>('all')
   const [search, setSearch] = useState('')
   const [comps, setComps] = useState<EnrichedMetaComp[]>([])
   const [loading, setLoading] = useState(true)
   const [pinnedCompNames, setPinnedCompNames] = useState<Set<string>>(new Set());
+
+  const addSavedComp = useAppStore((s) => s.addSavedComp)
+  const setPendingTeamBuilderComp = useAppStore((s) => s.setPendingTeamBuilderComp)
+  const setActiveGuideComp = useAppStore((s) => s.setActiveGuideComp)
+  const toggleGuideMode = useAppStore((s) => s.toggleGuideMode)
+
   const handlePinToggle = useCallback((compName: string) => {
     setPinnedCompNames(prev => {
       const newSet = new Set(prev);
@@ -26,13 +38,28 @@ export function Dashboard() {
     });
   }, []);
 
-  const handleImport = useCallback((comp: MetaComp) => {
-    console.log('Importing comp:', comp.compName);
-  }, []);
+  const handleImport = useCallback(
+    (comp: MetaComp) => {
+      addSavedComp({
+        id: `meta-${Date.now()}`,
+        name: comp.compName,
+        units: [...comp.requiredUnits],
+        timestamp: Date.now(),
+      })
+      setPendingTeamBuilderComp(comp)
+      onNavigate?.('team-builder')
+    },
+    [addSavedComp, setPendingTeamBuilderComp, onNavigate],
+  )
 
-  const handleOverlayToggle = useCallback((comp: MetaComp) => {
-    console.log('Toggling overlay for comp:', comp.compName);
-  }, []);
+  const handleOverlayToggle = useCallback(
+    (comp: MetaComp) => {
+      const traits = inferTraitsFromUnitNames(comp.requiredUnits).map((t) => t.displayName)
+      setActiveGuideComp({ units: [...comp.requiredUnits], traits })
+      toggleGuideMode(true)
+    },
+    [setActiveGuideComp, toggleGuideMode],
+  )
 
   useEffect(() => {
     setComps(ENRICHED_META_COMPS)

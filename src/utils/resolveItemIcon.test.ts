@@ -37,4 +37,18 @@ describe("resolveMatchItem", () => {
     expect(resolved.iconUrl).toContain("cdn.example");
     expect(resolved.fallbackIconUrl).toContain("/item-icons/");
   });
+
+  it("resolves legacy Riot apiName tails via aliases", () => {
+    const legacyEntries = [
+      ...ENTRIES,
+      {
+        name: "Edge of Night",
+        apiName: "TFT_Item_GuardianAngel",
+        iconUrl: "https://cdn.example/eon.png",
+      },
+    ] as const;
+    const legacyIndex = buildRosterItemIconIndex(legacyEntries);
+    const hit = findRosterItemEntry("GuardianAngel", legacyEntries, legacyIndex);
+    expect(hit?.name).toBe("Edge of Night");
+  });
 });

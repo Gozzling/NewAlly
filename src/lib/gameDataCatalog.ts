@@ -1,5 +1,6 @@
 import type { Augment } from '@/data/augments'
-import type { ItemGuideEntry } from '@/data/itemGuideCatalog'
+import { ITEM_GUIDE_ENTRIES, type ItemGuideEntry } from '@/data/itemGuideCatalog'
+import itemGuideCdnIconUrls from '@/data/itemGuideCdnIconUrls.json'
 import type { Synergy } from '@/data/synergies'
 import type { Unit } from '@/data/units'
 import type { GameDataState } from '@/store/useAppStore'
@@ -107,14 +108,16 @@ function augmentToStatic(aug: Augment): TFTStaticAugment {
   }
 }
 
-function guideItemCategory(category: ItemGuideEntry['category']): TFTItemCategory {
-  if (category === 'artifact') return 'artifact'
-  if (category === 'core') return 'finished'
+function guideItemCategory(item: ItemGuideEntry): TFTItemCategory {
+  if (item.category === 'artifact') return 'artifact'
+  if (item.tags.some((t) => t.toLowerCase() === 'radiant')) return 'radiant'
+  if (item.tags.some((t) => t.toLowerCase() === 'component')) return 'component'
   return 'finished'
 }
 
 function itemToStatic(item: ItemGuideEntry): TFTStaticItem {
-  const apiName = `TFTItem_${item.name.replace(/[^a-zA-Z0-9]/g, '')}`
+  const apiName =
+    item.apiName?.trim() || `TFTItem_${item.name.replace(/[^a-zA-Z0-9]/g, '')}`
   return {
     apiName,
     name: item.name,
@@ -124,10 +127,88 @@ function itemToStatic(item: ItemGuideEntry): TFTStaticItem {
     tags: item.tags,
     unique: false,
     associatedTraits: [],
-    category: guideItemCategory(item.category),
+    category: guideItemCategory(item),
     iconPath: null,
     iconUrl: item.iconUrl ?? null,
   }
+}
+
+/** Seed catalog is complete; CDN set-list items only overlay fresh icons / text. */
+function mergeSeedItemsWithCdnOverlay(
+  seedItems: TFTStaticItem[],
+  cdnItems: ItemGuideEntry[],
+): TFTStaticItem[] {
+  const cdnByName = new Map<string, ItemGuideEntry>()
+  for (const item of cdnItems) {
+    const key = normKey(item.name)
+    if (!cdnByName.has(key)) cdnByName.set(key, item)
+  }
+
+  const seedNames = new Set(seedItems.map((item) => normKey(item.name)))
+  const merged = seedItems.map((seed) => {
+    const cdn = cdnByName.get(normKey(seed.name))
+    if (!cdn) return seed
+    return {
+      ...seed,
+      ...(cdn.iconUrl ? { iconUrl: cdn.iconUrl } : {}),
+      ...(cdn.effect && cdn.effect !== seed.name ? { description: cdn.effect } : {}),
+    }
+  })
+
+  for (const cdn of cdnItems) {
+    if (seedNames.has(normKey(cdn.name))) continue
+    merged.push(itemToStatic(cdn))
+  }
+
+  return merged
+}
+
+/** Hand-curated emblems / psionic / anima — not in parseItems() combat-item buckets. */
+const SUPPLEMENT_GUIDE_CATEGORIES = new Set<ItemGuideEntry['category']>([
+  'emblem',
+  'psionic',
+  'anima',
+])
+
+const CDN_GUIDE_ICONS = itemGuideCdnIconUrls as Record<string, string>
+
+function curatedGuideToStatic(item: ItemGuideEntry): TFTStaticItem {
+  return {
+    apiName:
+      item.apiName?.trim() || `TFTItem_${item.name.replace(/[^a-zA-Z0-9]/g, '')}`,
+    name: item.name,
+    description: item.effect,
+    composition: item.components ?? [],
+    from: null,
+    tags: item.tags,
+    unique: false,
+    associatedTraits: [],
+    category: guideItemCategory(item),
+    iconPath: null,
+    iconUrl: item.iconUrl ?? CDN_GUIDE_ICONS[item.name] ?? null,
+  }
+}
+
+function mergeCuratedSupplements(items: TFTStaticItem[]): TFTStaticItem[] {
+  const names = new Set(items.map((item) => normKey(item.name)))
+  const extras = ITEM_GUIDE_ENTRIES.filter(
+    (entry) =>
+      SUPPLEMENT_GUIDE_CATEGORIES.has(entry.category) &&
+      !names.has(normKey(entry.name)),
+  ).map(curatedGuideToStatic)
+
+  return extras.length > 0 ? [...items, ...extras] : items
+}
+
+function resolveCatalogItems(
+  seedItems: TFTStaticItem[],
+  cdnItems: ItemGuideEntry[],
+  useCdnOverlay: boolean,
+): TFTStaticItem[] {
+  const base = useCdnOverlay
+    ? mergeSeedItemsWithCdnOverlay(seedItems, cdnItems)
+    : seedItems
+  return mergeCuratedSupplements(base)
 }
 
 function hasRuntimeRows(gameData: GameDataState): boolean {
@@ -206,7 +287,7 @@ export function catalogFromGameData(
       seed.meta,
       seed.catalog.units,
       seed.catalog.traits,
-      seed.catalog.items,
+      resolveCatalogItems(seed.catalog.items, [], false),
       seed.catalog.augments,
       seed.godBoons,
     )
@@ -215,7 +296,7 @@ export function catalogFromGameData(
   const setNumber = gameData.setNumber || seed.setNumber
   const units = gameData.champions.map((u) => unitToStatic(u, setNumber))
   const traits = gameData.traits.map((t) => traitToStatic(t, setNumber))
-  const items = gameData.items.map(itemToStatic)
+  const items = resolveCatalogItems(seed.catalog.items, gameData.items, true)
   const augments = gameData.augments.map(augmentToStatic)
 
   return buildCatalog(seed.meta, units, traits, items, augments, seed.godBoons)

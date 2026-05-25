@@ -17,6 +17,34 @@ export type ResolvedMatchItem = {
 
 const INDEX_SKIP_SEGMENTS = new Set(['tft', 'item', 'artifact', 'radiant', 'component', 'ornn'])
 
+/** Legacy Riot apiName tails / match-history ids → catalog display names. */
+const ITEM_ROSTER_ALIASES: Record<string, string> = {
+  guardianangel: 'Edge of Night',
+  spectralgauntlet: 'Evenshroud',
+  madredsbloodrazor: 'Giant Slayer',
+  unstableconcoction: 'Hand Of Justice',
+  handofjustice: 'Hand Of Justice',
+  giantsbelt: "Giant's Belt",
+  needlesslylargerod: "Needlessly Large Rod",
+  negatroncloak: 'Negatron Cloak',
+  recurvebow: "Recurve Bow",
+  sparringgloves: 'Sparring Gloves',
+  tearofthegoddess: 'Tear of the Goddess',
+  bfsword: 'B.F. Sword',
+  chainvest: 'Chain Vest',
+  fryingpan: 'Frying Pan',
+  guinsoosrageblade: "Guinsoo's Rageblade",
+  rapidfirecannon: 'Red Buff',
+  titansresolve: "Titan's Resolve",
+  zekesherald: "Zeke's Herald",
+  zephyr: 'Zephyr',
+}
+
+function aliasGuideName(raw: string): string | null {
+  const key = unitMatchKey(normalizeItemId(raw))
+  return ITEM_ROSTER_ALIASES[key] ?? null
+}
+
 function apiNameIndexKeys(apiName: string): string[] {
   const keys = new Set<string>()
   keys.add(unitMatchKey(apiName))
@@ -57,10 +85,17 @@ export function findRosterItemEntry(
   entries: readonly RosterItemIconSource[],
   index: Map<string, RosterItemIconSource>,
 ): RosterItemIconSource | null {
+  const aliased = aliasGuideName(displayName)
+  if (aliased) {
+    const aliasHit = index.get(unitMatchKey(aliased))
+    if (aliasHit) return aliasHit
+  }
+
   const candidates = [
     displayName,
     normalizeItemId(displayName),
     itemIconSlug(displayName),
+    ...(aliased ? [aliased, itemIconSlug(aliased)] : []),
   ]
 
   for (const candidate of candidates) {

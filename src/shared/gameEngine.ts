@@ -4,7 +4,7 @@ import type {
   MetaComp, ItemRecipes,
 } from '../types/tft'
 import { UNITS } from '../data/units'
-import { unitMatchKey } from '../utils/unitDisplay'
+import { unitMatchKey } from '../utils/unitMatchKey'
 
 // ─── Normalizers ──────────────────────────────────────────────────────────────
 

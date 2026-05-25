@@ -69,6 +69,40 @@ describe('transformItems', () => {
 
     expect(out.map((i) => i.name).sort()).toEqual(['Deathblade', 'Reforger'])
   })
+
+  it('includes Thief\'s Gloves and Radiant Thief\'s Gloves', () => {
+    const itemsByApi = new Map([
+      [
+        'TFT_Item_ThiefsGloves',
+        {
+          apiName: 'TFT_Item_ThiefsGloves',
+          name: 'Thief\'s Gloves',
+          icon: itemsIcon,
+          desc: 'Each round: equip 2 random items.',
+        },
+      ],
+      [
+        'TFT5_Item_ThiefsGlovesRadiant',
+        {
+          apiName: 'TFT5_Item_ThiefsGlovesRadiant',
+          name: 'Radiant Thief\'s Gloves',
+          icon: itemsIcon,
+          desc: 'Each round: equip 2 random Radiant items.',
+        },
+      ],
+    ])
+
+    const out = transformItems(
+      ['TFT_Item_ThiefsGloves', 'TFT5_Item_ThiefsGlovesRadiant'],
+      itemsByApi,
+    )
+
+    expect(out.map((i) => i.name).sort()).toEqual([
+      'Radiant Thief\'s Gloves',
+      'Thief\'s Gloves',
+    ])
+    expect(out.find((i) => i.name === 'Radiant Thief\'s Gloves')?.tags).toContain('radiant')
+  })
 })
 
 describe('transformSetAugmentsFromCdn', () => {

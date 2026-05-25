@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { unitIconUrl } from '@/utils/unitDisplay'
 import { GameIcon } from '@/components/GameIcon'
 import { useTFTData } from '@/hooks/useTFTData'
@@ -19,6 +19,7 @@ import {
   guideSectionLabelStyle,
   setGuideCardHover,
 } from '@/lib/guideTokens'
+import { unitMatchKey } from '@/utils/unitDisplay'
 
 const TYPE_COLORS: Record<string, { text: string; bg: string; border: string; icon: React.ReactNode }> = {
   offense: { text: '#f87171', bg: 'rgba(248, 113, 113, 0.1)', border: 'rgba(248, 113, 113, 0.2)', icon: <Swords style={{ width: '14px', height: '14px' }} /> },
@@ -33,14 +34,47 @@ interface SynergyGuideProps {
   typeFilter: string
   setTypeFilter: (value: string) => void
   onSynergySelect: (synergyId: string) => void
+  /** Open detail view for this trait (e.g. deep link from Match History). */
+  initialTrait?: string | null
+  onInitialTraitApplied?: () => void
+  crossNavBackLabel?: string | null
+  onCrossNavBack?: () => void
 }
 
 const TRAIT_GUIDE_PLACEHOLDER_WORDS = ['Bastion', 'Rogue', 'Sniper', 'Brawler', 'Dark Star']
 
-export function SynergyGuide({ query, setQuery, typeFilter, setTypeFilter, onSynergySelect }: SynergyGuideProps) {
+function findTraitGuideEntry(traits: readonly TraitGuideEntry[], raw: string): TraitGuideEntry | null {
+  const needle = unitMatchKey(raw.trim())
+  if (!needle) return null
+  return traits.find(
+    (trait) =>
+      unitMatchKey(trait.name) === needle
+      || unitMatchKey(trait.apiName) === needle
+      || unitMatchKey(trait.id) === needle,
+  ) ?? null
+}
+
+export function SynergyGuide({
+  query,
+  setQuery,
+  typeFilter,
+  setTypeFilter,
+  onSynergySelect,
+  initialTrait = null,
+  onInitialTraitApplied,
+  crossNavBackLabel = null,
+  onCrossNavBack,
+}: SynergyGuideProps) {
   const tft = useTFTData()
   const traits = useMemo(() => buildTraitGuideEntries(tft), [tft])
   const [selectedSynergy, setSelectedSynergy] = useState<TraitGuideEntry | null>(null)
+
+  useEffect(() => {
+    if (!initialTrait?.trim()) return
+    const hit = findTraitGuideEntry(traits, initialTrait.trim())
+    if (hit) setSelectedSynergy(hit)
+    onInitialTraitApplied?.()
+  }, [initialTrait, traits, onInitialTraitApplied])
 
   const { placeholderAnimated: traitsSearchPlaceholder } = useTypewriterPlaceholder(
     TRAIT_GUIDE_PLACEHOLDER_WORDS,
@@ -65,11 +99,17 @@ export function SynergyGuide({ query, setQuery, typeFilter, setTypeFilter, onSyn
   }
 
   const handleBack = () => {
+    if (crossNavBackLabel && onCrossNavBack) {
+      onCrossNavBack()
+      return
+    }
     setSelectedSynergy(null)
   }
 
+  const detailBackLabel = crossNavBackLabel ?? 'Traits'
+
   if (selectedSynergy) {
-    return <SynergyDetail synergy={selectedSynergy} onBack={handleBack} />
+    return <SynergyDetail synergy={selectedSynergy} backLabel={detailBackLabel} onBack={handleBack} />
   }
 
   return (
@@ -184,7 +224,7 @@ function SynergyCard({ synergy, index, onClick }: { synergy: TraitGuideEntry; in
   )
 }
 
-function SynergyDetail({ synergy, onBack }: { synergy: TraitGuideEntry; onBack: () => void }) {
+function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntry; backLabel: string; onBack: () => void }) {
   const typeColors = TYPE_COLORS[synergy.type] ?? TYPE_COLORS.hybrid
 
   return (
@@ -216,7 +256,7 @@ function SynergyDetail({ synergy, onBack }: { synergy: TraitGuideEntry; onBack: 
           e.currentTarget.style.borderColor = 'transparent'
         }}
       >
-        ← Synergies
+        ← {backLabel}
       </button>
 
       {/* Trait Name + Type */}

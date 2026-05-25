@@ -1,6 +1,6 @@
 import type { TftParticipant } from "@/types/riot";
 import { isPlayableRosterUnit } from "@/lib/unitRosterFilter";
-import { normalizeChampionId, normalizeItemId } from "@/shared/gameEngine";
+import { normalizeChampionId } from "@/shared/gameEngine";
 import { resolveCanonicalUnitName } from "@/utils/unitDisplay";
 import type { UnitBuildInput } from "./matchUnits";
 
@@ -20,7 +20,7 @@ export function extractRiotUnitItemIds(
     .filter((raw) => raw.length > 0 && !isPlaceholderItemId(raw));
 
   if (fromNames.length > 0) {
-    return fromNames.map((raw) => normalizeItemId(raw)).filter(Boolean);
+    return fromNames;
   }
 
   const fromLegacyItems = (unit.items ?? [])
@@ -28,7 +28,7 @@ export function extractRiotUnitItemIds(
     .filter((raw) => raw.length > 0 && !/^0+$/.test(raw) && !isPlaceholderItemId(raw));
 
   if (fromLegacyItems.length > 0) {
-    return fromLegacyItems.map((raw) => normalizeItemId(raw)).filter(Boolean);
+    return fromLegacyItems;
   }
 
   return [];

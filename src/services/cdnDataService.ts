@@ -242,7 +242,7 @@ function augmentTierFromIcon(row: CDragonItemRow): Augment["tier"] {
 
 function isJunkItemApi(api: string): boolean {
   return (
-    /ChampionItem|MarketOffering|CypherArmory|ThiefsGloves|_Chosen_|Carousel|Orbs|GoldGroup|Salvager|SizeUp|SpeedUp|ArmoryItem|Assist_/i.test(
+    /ChampionItem|MarketOffering|CypherArmory|_Chosen_|Carousel|Orbs|GoldGroup|Salvager|SizeUp|SpeedUp|ArmoryItem|Assist_/i.test(
       api,
     ) ||
     /^TFT1[14]_/i.test(api) ||
@@ -436,6 +436,7 @@ export function transformItems(setItemApis: string[], itemsByApi: Map<string, CD
     const curated = ITEM_GUIDE_ENTRIES.find((e) => e.name === displayName)
 
     out.push({
+      apiName: row.apiName,
       name: displayName,
       category,
       stats:

@@ -631,12 +631,16 @@ function MatchRowDetail({
   resolveItem,
   onItemNavigate,
   onUnitNavigate,
+  onAugmentNavigate,
+  onTraitNavigate,
 }: {
   match: MatchRowData
   getUnitIconUrl: (displayName: string) => string
   resolveItem: (rawName: string) => ResolvedMatchItem
   onItemNavigate?: (guideName: string) => void
   onUnitNavigate?: (displayName: string) => void
+  onAugmentNavigate?: (displayName: string) => void
+  onTraitNavigate?: (displayName: string) => void
 }) {
   const enriched = match.enriched?.match
   const traits = enriched?.traits ?? []
@@ -690,12 +694,18 @@ function MatchRowDetail({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {traits.map((trait) => (
-              <span
+              <button
                 key={trait.rawId}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onTraitNavigate?.(trait.displayName)
+                }}
                 style={{
                   padding: '3px 8px', borderRadius: 4,
                   background: C.accentDim, border: `1px solid color-mix(in srgb, var(--color-ally-accent) 25%, transparent)`,
                   fontSize: 10, color: C.accent, fontWeight: 600,
+                  cursor: onTraitNavigate ? 'pointer' : 'default',
                 }}
               >
                 {trait.displayName}
@@ -703,7 +713,7 @@ function MatchRowDetail({
                   {trait.numUnits}
                   {trait.tierTotal > 0 ? ` · T${trait.tierCurrent}/${trait.tierTotal}` : ''}
                 </span>
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -716,13 +726,19 @@ function MatchRowDetail({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {augments.map((aug, i) => (
-              <span
+              <button
                 key={`${aug.displayName}-${i}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onAugmentNavigate?.(aug.displayName)
+                }}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '4px 8px', borderRadius: 6,
                   background: C.bg, border: `1px solid ${C.border}`,
                   fontSize: 10, color: C.text, fontWeight: 600,
+                  cursor: onAugmentNavigate ? 'pointer' : 'default',
                 }}
               >
                 {aug.iconUrl && (
@@ -732,7 +748,7 @@ function MatchRowDetail({
                 {'tier' in aug && aug.tier ? (
                   <span style={{ fontSize: 8, color: C.faint, textTransform: 'uppercase' }}>{aug.tier}</span>
                 ) : null}
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -811,6 +827,8 @@ function MatchRow({
   resolveItem,
   onItemNavigate,
   onUnitNavigate,
+  onAugmentNavigate,
+  onTraitNavigate,
 }: {
   match: MatchRowData
   index: number
@@ -820,6 +838,8 @@ function MatchRow({
   resolveItem: (rawName: string) => ResolvedMatchItem
   onItemNavigate?: (guideName: string) => void
   onUnitNavigate?: (displayName: string) => void
+  onAugmentNavigate?: (displayName: string) => void
+  onTraitNavigate?: (displayName: string) => void
 }) {
   const isNonStandard = match.gameType !== 'standard'
   const gameTypeLabel = match.gameType === 'doubleup' ? 'Double Up' : match.gameType
@@ -1008,6 +1028,8 @@ function MatchRow({
         resolveItem={resolveItem}
         onItemNavigate={onItemNavigate}
         onUnitNavigate={onUnitNavigate}
+        onAugmentNavigate={onAugmentNavigate}
+        onTraitNavigate={onTraitNavigate}
       />
     )}
     </div>
@@ -1015,8 +1037,13 @@ function MatchRow({
 }
 
 /* ─── Infinite scroll sentinel ─── */
-function useScrollSentinel(ref: React.RefObject<HTMLDivElement | null>, onIntersect: () => void) {
+function useScrollSentinel(
+  ref: React.RefObject<HTMLDivElement | null>,
+  onIntersect: () => void,
+  enabled = true,
+) {
   useEffect(() => {
+    if (!enabled) return
     const el = ref.current
     if (!el) return
     const obs = new IntersectionObserver(
@@ -1025,7 +1052,7 @@ function useScrollSentinel(ref: React.RefObject<HTMLDivElement | null>, onInters
     )
     obs.observe(el)
     return () => obs.disconnect()
-  }, [ref, onIntersect])
+  }, [ref, onIntersect, enabled])
 }
 
 /* ─── Error State Types ─── */
@@ -1043,15 +1070,23 @@ type ErrorState = {
 export interface MatchHistoryProps {
   summonerSearchPrefill?: string | null
   onSummonerSearchPrefillApplied?: () => void
+  expandedMatchId?: string | null
+  onExpandedMatchIdChange?: (matchId: string | null) => void
   onItemNavigate?: (itemName: string) => void
   onUnitNavigate?: (unitName: string) => void
+  onAugmentNavigate?: (augmentName: string) => void
+  onTraitNavigate?: (traitName: string) => void
 }
 
 export function MatchHistory({
   summonerSearchPrefill = null,
   onSummonerSearchPrefillApplied,
+  expandedMatchId: expandedMatchIdProp = null,
+  onExpandedMatchIdChange,
   onItemNavigate,
   onUnitNavigate,
+  onAugmentNavigate,
+  onTraitNavigate,
 }: MatchHistoryProps) {
   const selectedPlayer = useAppStore(s => s.selectedPlayer)
   const storeRegion     = useAppStore(s => s.settings.region)
@@ -1063,6 +1098,10 @@ export function MatchHistory({
   const [error, setError]             = useState<ErrorState>(null)
   const [hasMore, setHasMore]          = useState(true)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const expandedRowRef = useRef<HTMLDivElement | null>(null)
+  const loadInFlightRef = useRef(false)
+  const loadGenerationRef = useRef(0)
+  const historyOffsetRef = useRef(0)
   const [searchQuery, setSearchQuery]    = useState('')
   const [searchRegion, setSearchRegion]  = useState<RiotRegion>(storeRegion)
   const [searching, setSearching]        = useState(false)
@@ -1089,11 +1128,25 @@ export function MatchHistory({
     (rawName: string) => resolveMatchItem(rawName, rosterItemIcons, itemGuideEntries),
     [rosterItemIcons, itemGuideEntries],
   )
-  const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null)
+  const [internalExpandedMatchId, setInternalExpandedMatchId] = useState<string | null>(null)
+  const expandedMatchId = onExpandedMatchIdChange != null ? expandedMatchIdProp : internalExpandedMatchId
+  const toggleExpandedMatch = useCallback((matchId: string) => {
+    const next = expandedMatchId === matchId ? null : matchId
+    if (onExpandedMatchIdChange) {
+      onExpandedMatchIdChange(next)
+    } else {
+      setInternalExpandedMatchId(next)
+    }
+  }, [expandedMatchId, onExpandedMatchIdChange])
   const { placeholderAnimated: mhSearchPlaceholder } = useTypewriterPlaceholder(
     summonerExamples,
     searchQuery.length > 0,
   )
+
+  useEffect(() => {
+    if (!expandedMatchId || !expandedRowRef.current) return
+    expandedRowRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [expandedMatchId])
 
   useEffect(() => { setSearchRegion(storeRegion) }, [storeRegion])
 
@@ -1193,6 +1246,9 @@ export function MatchHistory({
   /* ─── Initial load ─── */
   async function initialLoad() {
     if (!selectedPlayer?.puuid) { setLoading(false); return }
+    loadGenerationRef.current += 1
+    const generation = loadGenerationRef.current
+    historyOffsetRef.current = 0
     setLoading(true); setError(null)
     try {
       const enriched = await fetchEnrichedPlayerMatchHistory(
@@ -1203,6 +1259,8 @@ export function MatchHistory({
         () => {},
         { forceRefresh: true, offlineMode: false },
       )
+      if (generation !== loadGenerationRef.current) return
+
       const startLp = (selectedPlayer.lp ?? 0) as number
       const computedRows = buildMatchRowsFromEnriched(
         enriched,
@@ -1211,26 +1269,31 @@ export function MatchHistory({
         selectedPlayer?.tier ?? '',
       )
       setMatches(computedRows)
+      historyOffsetRef.current = enriched.length
       setHasMore(enriched.length === LIMIT)
-      setIsShowingCached(false) // Reset cached flag on successful load
+      setIsShowingCached(false)
     } catch (err) {
+      if (generation !== loadGenerationRef.current) return
       setError(handleError(err))
 
-      // Try to load cached data if available
       if (selectedPlayer?.puuid && hasCachedMatchHistory(selectedPlayer.puuid, storeRegion)) {
         loadCachedData()
       }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current) {
+        setLoading(false)
+      }
     }
   }
 
   /* ─── Load more (pagination) ─── */
-  async function loadMore() {
-    if (loadingMore || !hasMore || !selectedPlayer?.puuid) return
+  const loadMore = useCallback(async () => {
+    if (loadInFlightRef.current || loadingMore || !hasMore || !selectedPlayer?.puuid) return
+    loadInFlightRef.current = true
+    const generation = loadGenerationRef.current
     setLoadingMore(true)
     try {
-      const offset = matches.length
+      const offset = historyOffsetRef.current
       const enriched = await fetchEnrichedPlayerMatchHistory(
         selectedPlayer.puuid,
         storeRegion,
@@ -1239,6 +1302,7 @@ export function MatchHistory({
         () => {},
         { forceRefresh: false, offlineMode: false },
       )
+      if (generation !== loadGenerationRef.current) return
       if (enriched.length === 0) { setHasMore(false); return }
 
       const anchor = matches[matches.length - 1]
@@ -1263,18 +1327,29 @@ export function MatchHistory({
         }
       })
 
-      setMatches((prev) => [...prev, ...newRows])
-      setHasMore(enriched.length === LIMIT)
-    } catch (err) {
-      // Don't set error state for loadMore failures, just stop loading
-      setHasMore(false)
+      let appended = 0
+      setMatches((prev) => {
+        const seen = new Set(prev.map((m) => m.matchId))
+        const unique = newRows.filter((r) => !seen.has(r.matchId))
+        appended = unique.length
+        return [...prev, ...unique]
+      })
+      historyOffsetRef.current = offset + enriched.length
+      setHasMore(enriched.length === LIMIT && appended > 0)
+    } catch {
+      if (generation === loadGenerationRef.current) {
+        setHasMore(false)
+      }
     } finally {
-      setLoadingMore(false)
+      loadInFlightRef.current = false
+      if (generation === loadGenerationRef.current) {
+        setLoadingMore(false)
+      }
     }
-  }
+  }, [hasMore, loadingMore, matches, selectedPlayer, storeRegion])
 
   useEffect(() => { initialLoad() }, [selectedPlayer?.puuid, storeRegion])
-  useScrollSentinel(loadMoreRef, loadMore)
+  useScrollSentinel(loadMoreRef, loadMore, hasMore && !loadingMore && !loading)
 
   /* ─── Queue filter tabs ─── */
   const QUEUE_FILTERS = ['All', 'Ranked', 'Normal', 'Hyper Roll', 'Double Up'] as const
@@ -1922,17 +1997,20 @@ export function MatchHistory({
             </div>
 
             {filteredMatches.map((m, idx) => (
-              <MatchRow
-                key={m.matchId}
-                match={m}
-                index={idx}
-                expanded={expandedMatchId === m.matchId}
-                onToggle={() => setExpandedMatchId((cur) => (cur === m.matchId ? null : m.matchId))}
-                getUnitIconUrl={getUnitIconUrl}
-                resolveItem={resolveItem}
-                onItemNavigate={onItemNavigate}
-                onUnitNavigate={onUnitNavigate}
-              />
+              <div key={m.matchId} ref={expandedMatchId === m.matchId ? expandedRowRef : undefined}>
+                <MatchRow
+                  match={m}
+                  index={idx}
+                  expanded={expandedMatchId === m.matchId}
+                  onToggle={() => toggleExpandedMatch(m.matchId)}
+                  getUnitIconUrl={getUnitIconUrl}
+                  resolveItem={resolveItem}
+                  onItemNavigate={onItemNavigate}
+                  onUnitNavigate={onUnitNavigate}
+                  onAugmentNavigate={onAugmentNavigate}
+                  onTraitNavigate={onTraitNavigate}
+                />
+              </div>
             ))}
 
             {/* Infinite scroll sentinel */}
