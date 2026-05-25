@@ -4,11 +4,28 @@ import type { FallbackSeed } from '@/types/fallbackSeed'
 import { normalizeChampionId } from '@/shared/gameEngine'
 import { normalizeCdragonPath } from '@/utils/tftAssetPath'
 import { isPlayableRosterUnit } from '@/lib/unitRosterFilter'
-import { unitIconUrl, unitMatchKey } from '@/utils/unitDisplay'
+import { encodePublicIconFilename } from '@/utils/publicAssetUrl'
 
 export type RosterUnitIconSource = Pick<Unit, 'name' | 'apiName' | 'iconUrl' | 'id'>
 
 const FALLBACK_SEED = fallbackSeedJson as unknown as FallbackSeed
+
+function unitMatchKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+const ICON_SLUG_BY_MATCH_KEY: Record<string, string> = {
+  kaisa: 'Kaisa',
+  chogath: 'ChoGath',
+  belveth: 'Belveth',
+  reksai: 'RekSai',
+}
+
+function localUnitIconUrl(displayName: string): string {
+  const key = unitMatchKey(displayName)
+  const fileBase = ICON_SLUG_BY_MATCH_KEY[key] ?? displayName.replace(/['\u2019\u0060\u00B4]/g, '').replace(/\s+/g, '')
+  return `/unit-icons/${encodePublicIconFilename(fileBase)}.png`
+}
 
 const seedByMatchKey = new Map(
   FALLBACK_SEED.champions.map((c) => [unitMatchKey(c.name), c] as const),
@@ -53,7 +70,7 @@ export function resolveUnitIconUrl(
     if (built) return built
   }
 
-  return unitIconUrl(unit.name)
+  return localUnitIconUrl(unit.name)
 }
 
 export function filterPlayableChampions<T extends Unit>(champions: T[]): T[] {
