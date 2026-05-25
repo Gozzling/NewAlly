@@ -19,6 +19,7 @@ import { useTFTGameData } from '@/hooks/useTFTData';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
 import { PageBackBar } from '@/components/PageBackBar';
+import { AllySpinner } from '@/components/AllyLoading';
 import { desktopPageLabel, type DesktopNavSnapshot } from '@/lib/desktopNavStack';
 import type { SearchSuggestion } from '@/utils/searchSuggestions';
 import { resolveCanonicalUnitName } from '@/utils/unitDisplay';
@@ -332,10 +333,10 @@ function InGamePage() {
         </select>
         <button
           onClick={handleSearch}
-          className="rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 ally-transition-filter"
-          style={{ border: 'none', cursor: 'pointer' }}
+          disabled={loading}
+          className="rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed ally-transition-filter min-w-[100px] flex items-center justify-center border-none"
         >
-          Search
+          {loading ? <AllySpinner label="Searching..." className="text-ally-bg" /> : 'Search'}
         </button>
       </div>
 
