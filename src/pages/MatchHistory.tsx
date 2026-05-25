@@ -2,8 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import {
   fetchEnrichedPlayerMatchHistory,
-  enrichCachedLegacyMatches,
-  getCachedMatchHistory,
+  getCachedEnrichedMatchHistory,
   hasCachedMatchHistory,
   isOnline,
   getUserFriendlyErrorMessage,
@@ -1164,13 +1163,12 @@ export function MatchHistory({
   function loadCachedData() {
     if (!selectedPlayer?.puuid) return
 
-    const cached = getCachedMatchHistory(selectedPlayer.puuid, storeRegion, LIMIT, 0)
+    const cached = getCachedEnrichedMatchHistory(selectedPlayer.puuid, storeRegion, LIMIT, 0)
 
     if (cached && cached.length > 0) {
       const startLp = (selectedPlayer.lp ?? 0) as number
-      const enriched = enrichCachedLegacyMatches(cached)
       const computedRows = buildMatchRowsFromEnriched(
-        enriched,
+        cached,
         startLp,
         selectedPlayer?.rank ?? '',
         selectedPlayer?.tier ?? '',
