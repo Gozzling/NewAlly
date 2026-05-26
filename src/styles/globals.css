@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --color-ally-bg:           #181818;
-  --color-ally-card:         #1f1f1f;
+  --color-ally-bg:           #030303;
+  --color-ally-card:         #111111;
   --color-ally-accent:       #35c3e7;
   --color-ally-accent-dark:  #2aa8c8;
   --color-ally-accent-light: #5dd4ef;

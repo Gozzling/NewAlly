@@ -17,6 +17,7 @@ import { Settings } from '@/pages/Settings';
 
 
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { Footer } from '@/components/Footer';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
@@ -774,7 +775,7 @@ export function DesktopApp() {
       <div className="flex h-full w-full flex-col overflow-hidden bg-ally-bg font-sans text-ally-text" style={{ '--color-ally-accent': accentColor } as React.CSSProperties}>
       {/* Top Bar */}
       <div
-        className="h-12 bg-ally-chrome flex items-center px-4 flex-shrink-0 relative"
+        className="h-12 bg-[#111111] flex items-center px-4 flex-shrink-0 relative"
         style={{ WebkitAppRegion: 'drag', boxShadow: 'inset 0 -1px 2px rgba(0,0,0,0.3)' } as Record<string, string>}
       >
         {/* Left: ALLY Logo */}
@@ -864,7 +865,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
       {/* Body */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Icon Sidebar */}
-        <div className="w-14 bg-ally-chrome flex flex-col items-center py-3 gap-1 flex-shrink-0 border-r border-ally-border">
+        <div className="w-14 bg-[#111111] flex flex-col items-center py-3 gap-1 flex-shrink-0 border-r border-ally-border">
           {NAV_TABS.map((tab) => (
             <div key={tab.id} className="relative group">
               <button
@@ -1036,6 +1037,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
         <DesktopRightRail serverStatus={serverStatus} />
       </div>
       </div>
+    <Footer />
     </ThemeProvider>
   );
 }

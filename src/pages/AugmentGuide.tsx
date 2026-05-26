@@ -1,4 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
+import React from 'react'
+import { GuideCard } from '@/components/GuideCard'
 import { AugmentRecommendationsPanel } from '@/components/AugmentRecommendationsPanel'
 import { GameIcon } from '@/components/GameIcon'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
@@ -17,7 +19,7 @@ import {
   GUIDE_AUGMENT_TIER_COLORS,
   GUIDE_COLORS as C,
   GUIDE_DETAIL_KEYFRAMES,
-  guideCardBaseStyle,
+
   guideContentStyle,
   guideElevatedPanelStyle,
   guideSearchInputStyle,
@@ -203,23 +205,19 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
   const prismaticGlow = augment.tier === 'prismatic' ? tierColors.glow : 'none'
 
   return (
-    <div
-      className="relative overflow-hidden cursor-pointer"
-      style={{
-        ...guideCardBaseStyle,
-        padding: '12px',
-        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-        boxShadow: prismaticGlow,
-      }}
+    <GuideCard
+      index={index}
+      className="cursor-pointer p-3"
       onClick={onClick}
-      onMouseEnter={(e) => {
-        setGuideCardHover(e.currentTarget, true)
-        if (prismaticGlow !== 'none') e.currentTarget.style.boxShadow = prismaticGlow
-      }}
-      onMouseLeave={(e) => {
-        setGuideCardHover(e.currentTarget, false)
-        e.currentTarget.style.boxShadow = prismaticGlow
-      }}
+        onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+          setGuideCardHover(e.currentTarget, true)
+          if (prismaticGlow !== 'none') e.currentTarget.style.boxShadow = prismaticGlow
+        }}
+        onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
+          setGuideCardHover(e.currentTarget, false)
+          e.currentTarget.style.boxShadow = prismaticGlow
+        }}
+      style={{ boxShadow: prismaticGlow }}
     >
       {/* Left Border Accent */}
       <div
@@ -290,7 +288,7 @@ function AugmentCard({ augment, index, onClick }: { augment: Augment; index: num
           <div className="text-gray-400 text-[10px]">AVG</div>
         </div>
       </div>
-    </div>
+    </GuideCard>
   )
 }
 
@@ -298,10 +296,7 @@ function AugmentDetail({ augment, backLabel, onBack }: { augment: Augment; backL
   const tierColors = GUIDE_AUGMENT_TIER_COLORS[augment.tier] ?? GUIDE_AUGMENT_TIER_COLORS.silver
 
   return (
-    <div className="h-full overflow-y-auto" style={{
-      ...guideContentStyle,
-      animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
-    }}>
+    <div className="h-full overflow-y-auto" style={guideContentStyle}>
       {/* Back Button */}
       <button
         onClick={onBack}

@@ -73,7 +73,7 @@ export function guideDivineFilterButtonStyle(isActive: boolean): CSSProperties {
 }
 
 export const guideSidebarStyle: CSSProperties = {
-  background: 'var(--color-ally-chrome)',
+  background: '#101010',
   borderRight: '1px solid var(--color-ally-border)',
   padding: '16px',
   width: '200px',

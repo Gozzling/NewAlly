@@ -96,7 +96,7 @@ export function DesktopRightRail({ serverStatus }: { serverStatus: ServerStatus 
 
   return (
     <aside
-      className="custom-scrollbar flex w-[200px] shrink-0 flex-col gap-3 overflow-y-auto bg-ally-card px-3 py-3"
+      className="custom-scrollbar flex w-[200px] shrink-0 flex-col gap-3 overflow-y-auto bg-[#111111] px-3 py-3"
       aria-label="Session sidebar"
     >
       <section className="w-full min-w-0">

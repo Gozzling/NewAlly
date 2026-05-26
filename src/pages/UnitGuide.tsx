@@ -1,4 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
+import React from 'react'
+import { GuideCard } from '@/components/GuideCard'
+
 import { GameIcon } from '@/components/GameIcon'
 import { resolveUnitIconUrl } from '@/utils/resolveUnitIcon'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
@@ -15,12 +18,13 @@ import {
   GUIDE_COLORS as C,
   GUIDE_DETAIL_KEYFRAMES,
   GUIDE_TIER_COLORS as TIER_COLORS,
-  guideCardBaseStyle,
   guideContentStyle,
   guideSearchInputStyle,
   guideTierPillStyle,
   setGuideCardHover,
 } from '@/lib/guideTokens'
+
+import { Button } from '@/components/Button'
 
 const COST_COLORS: Record<number, string> = {
   1: '#9aa4af',
@@ -180,16 +184,12 @@ export function UnitGuide({
 
 function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: number; onClick: () => void }) {
   return (
-    <div
-      className="relative overflow-hidden cursor-pointer"
-      style={{
-        ...guideCardBaseStyle,
-        padding: '0',
-        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-      }}
+    <GuideCard
+      index={index}
+      className="p-0 cursor-pointer"
       onClick={onClick}
-      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
-      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
+      onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, true)}
+      onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, false)}
     >
       {/* Unit Icon */}
       <div
@@ -235,7 +235,7 @@ function UnitCard({ unit, index, onClick }: { unit: UnitGuideEntry; index: numbe
           {unit.tier}
         </div>
       </div>
-    </div>
+    </GuideCard>
   )
 }
 
@@ -251,31 +251,9 @@ function UnitDetail({ unit, backLabel, onBack }: { unit: UnitGuideEntry; backLab
       }}
     >
       {/* Back Button */}
-      <button
-        onClick={onBack}
-        style={{
-          marginBottom: '16px',
-          padding: '6px 12px',
-          fontSize: '13px',
-          fontWeight: 500,
-          borderRadius: '6px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          color: 'var(--color-ally-inactive)',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.color = C.accent
-          e.currentTarget.style.borderColor = C.accent
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.color = '#555'
-          e.currentTarget.style.borderColor = 'transparent'
-        }}
-      >
+      <Button onClick={onBack} aria-label="Back">
         ← {backLabel}
-      </button>
+      </Button>
 
       {/* Hero Section */}
       <div className="flex gap-6 mb-8" style={{ animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both' }}>

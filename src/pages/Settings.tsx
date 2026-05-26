@@ -65,7 +65,7 @@ export function Settings() {
   return (
     <div className="flex h-full bg-ally-bg">
       <div
-        className="flex shrink-0 flex-col w-[180px] bg-ally-chrome border-r border-ally-border p-4"
+        className="flex shrink-0 flex-col w-[180px] bg-[#111111] border-r border-ally-border p-4"
       >
         <div className="mb-3 font-display text-[10px] uppercase tracking-widest text-ally-muted">
           Settings

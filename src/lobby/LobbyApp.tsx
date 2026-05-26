@@ -88,7 +88,7 @@ export function LobbyApp() {
   return (
     <div className="w-full h-full bg-ally-bg text-white font-sans flex flex-col">
       {/* Header */}
-      <div className="h-10 flex items-center justify-between px-3 border-b border-ally-border bg-ally-chrome">
+      <div className="h-10 flex items-center justify-between px-3 border-b border-ally-border bg-[#111111]">
         <span className="text-xs font-bold tracking-wide text-ally-accent">TFT Lobby</span>
         <button
           onClick={() => void loadLobby()}

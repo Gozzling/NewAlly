@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect } from 'react'
+import React from 'react'
 import { unitIconUrl } from '@/utils/unitDisplay'
 import { IconWithFallback } from '@/components/IconWithFallback'
+import { GuideCard } from '@/components/GuideCard'
 import { itemIconSlug } from '@/utils/itemDisplay'
 import { itemPortraitUrls } from '@/utils/iconResolver'
 import { unitMatchKey } from '@/utils/unitDisplay'
@@ -13,6 +15,7 @@ import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
 import { GuideFilterGroup } from '@/components/GuideFilterGroup'
 import { GuideLayout } from '@/components/GuideLayout'
 import { FilterPill } from '@/components/FilterPill'
+import { Button } from '@/components/Button'
 import {
   GUIDE_DETAIL_KEYFRAMES,
   guideAccentPillStyle,
@@ -170,17 +173,13 @@ export function ItemsGuide({
 
 function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; onClick: () => void }) {
   return (
-    <div
-      className="relative overflow-hidden cursor-pointer bg-ally-card border border-ally-border rounded-card p-3 transition-all"
-      style={{
-        ...guideCardBaseStyle,
-        padding: '12px',
-        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-      }}
-      onClick={onClick}
-      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
-      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
-    >
+<GuideCard
+        index={index}
+        className="cursor-pointer p-3"
+        onClick={onClick}
+        onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, true)}
+        onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, false)}
+      >
       <div className="absolute top-2 right-2" style={guideTierPillStyle(item.tier)}>
         {item.tier}
       </div>
@@ -219,7 +218,7 @@ function ItemCard({ item, index, onClick }: { item: ItemRecipe; index: number; o
           </div>
         ))}
       </div>
-    </div>
+    </GuideCard>
   )
 }
 
@@ -229,32 +228,13 @@ function ItemDetail({ item, backLabel, onBack, onItemSelect }: { item: ItemRecip
       ...guideContentStyle,
       animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
     }}>
-      {/* Back Button */}
-      <button
-        onClick={onBack}
-        style={{
-          marginBottom: '16px',
-          padding: '6px 12px',
-          fontSize: '13px',
-          fontWeight: 500,
-          borderRadius: '6px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          color: 'var(--color-ally-inactive)',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.color = 'var(--color-ally-accent)'
-          e.currentTarget.style.borderColor = 'var(--color-ally-accent)'
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.color = '#555'
-          e.currentTarget.style.borderColor = 'transparent'
-        }}
-      >
-        ← {backLabel}
-      </button>
+        {/* Back Button */}
+        <Button
+          onClick={onBack}
+          aria-label="Back"
+        >
+          ← {backLabel}
+        </Button>
 
       {/* Item Name + Tier */}
       <div className="flex items-center gap-4 mb-8" style={{ animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both' }}>

@@ -1,4 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
+import React from 'react'
+import { GuideCard } from '@/components/GuideCard'
 import { unitIconUrl } from '@/utils/unitDisplay'
 import { GameIcon } from '@/components/GameIcon'
 import { useTFTData } from '@/hooks/useTFTData'
@@ -8,6 +10,7 @@ import { GuideFilterGroup } from '@/components/GuideFilterGroup'
 import { GuideLayout } from '@/components/GuideLayout'
 import { FilterPill } from '@/components/FilterPill'
 import { Shield, Swords, Zap, Hexagon } from 'lucide-react'
+import { Button } from '@/components/Button'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import {
@@ -144,7 +147,7 @@ export function SynergyGuide({
             onClick={() => handleSynergyClick(synergy)}
           />
         ))}
-      </div>
+</div>
     </GuideLayout>
   )
 }
@@ -153,28 +156,24 @@ function SynergyCard({ synergy, index, onClick }: { synergy: TraitGuideEntry; in
   const typeColors = TYPE_COLORS[synergy.type] ?? TYPE_COLORS.hybrid
 
   return (
-    <div
-      className="relative overflow-hidden cursor-pointer"
-      style={{
-        ...guideCardBaseStyle,
-        padding: '12px',
-        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-      }}
+    <GuideCard
+      index={index}
+      className="cursor-pointer p-3"
       onClick={onClick}
-      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
-      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
+      onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, true)}
+      onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => setGuideCardHover(e.currentTarget, false)}
     >
-      {/* Trait Name + Type Badge */}
+      {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2 min-w-0">
-          {synergy.iconUrl ? (
+          {synergy.iconUrl && (
             <GameIcon
               src={synergy.iconUrl}
               width={28}
               height={28}
               style={{ borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
             />
-          ) : null}
+          )}
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'white' }}>{synergy.name}</div>
         </div>
         <div
@@ -192,7 +191,7 @@ function SynergyCard({ synergy, index, onClick }: { synergy: TraitGuideEntry; in
         </div>
       </div>
 
-      {/* Threshold Pills */}
+      {/* Threshold pills */}
       <div className="flex gap-2 mb-3">
         {synergy.thresholds.map((t) => (
           <div
@@ -217,10 +216,8 @@ function SynergyCard({ synergy, index, onClick }: { synergy: TraitGuideEntry; in
       </div>
 
       {/* Description */}
-      <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', lineHeight: '1.4' }}>
-        {synergy.description}
-      </div>
-    </div>
+      <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)', lineHeight: '1.4' }}>{synergy.description}</div>
+    </GuideCard>
   )
 }
 
@@ -228,47 +225,17 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
   const typeColors = TYPE_COLORS[synergy.type] ?? TYPE_COLORS.hybrid
 
   return (
-    <div className="h-full overflow-y-auto" style={{
-      ...guideContentStyle,
-      animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
-    }}>
+    <div className="h-full overflow-y-auto" style={{ ...guideContentStyle, animation: 'detailEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1)' }}>
       {/* Back Button */}
-      <button
-        onClick={onBack}
-        style={{
-          marginBottom: '16px',
-          padding: '6px 12px',
-          fontSize: '13px',
-          fontWeight: 500,
-          borderRadius: '6px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          color: 'var(--color-ally-inactive)',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.color = 'var(--color-ally-accent)'
-          e.currentTarget.style.borderColor = 'var(--color-ally-accent)'
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.color = '#555'
-          e.currentTarget.style.borderColor = 'transparent'
-        }}
-      >
+      <Button onClick={onBack} aria-label="Back" className="mb-4">
         ← {backLabel}
-      </button>
+      </Button>
 
-      {/* Trait Name + Type */}
+      {/* Header */}
       <div className="flex items-center gap-4 mb-8" style={{ animation: 'statCardEnter 0.3s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both' }}>
-        {synergy.iconUrl ? (
-          <GameIcon
-            src={synergy.iconUrl}
-            width={44}
-            height={44}
-            style={{ borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-          />
-        ) : null}
+        {synergy.iconUrl && (
+          <GameIcon src={synergy.iconUrl} width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+        )}
         <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white' }}>{synergy.name}</h2>
         <div
           style={{
@@ -289,6 +256,12 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
         </div>
       </div>
 
+      {/* Description */}
+      <div style={{ marginBottom: '32px' }}>
+        <div style={guideSectionLabelStyle}>Description</div>
+        <div style={{ ...guideCardBaseStyle, padding: '16px' }}>{synergy.description}</div>
+      </div>
+
       {/* Thresholds */}
       <div style={{ marginBottom: '32px' }}>
         <div style={guideSectionLabelStyle}>Thresholds</div>
@@ -303,9 +276,7 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
             }}
           >
             <div className="flex items-center gap-3 mb-2">
-              <div style={{ ...guideAccentPillStyle('13px'), padding: '4px 12px' }}>
-                {threshold.count}
-              </div>
+              <div style={{ ...guideAccentPillStyle('13px'), padding: '4px 12px' }}>{threshold.count}</div>
               <div style={{ fontSize: '13px', color: '#ccc' }}>{threshold.effect}</div>
             </div>
           </div>
@@ -317,10 +288,7 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
         <div style={guideSectionLabelStyle}>Best Units</div>
         <div className="flex gap-4">
           {synergy.bestUnits.map((unit, i) => (
-            <div
-              key={unit}
-              style={{ textAlign: 'center', animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both` }}
-            >
+            <div key={unit} style={{ textAlign: 'center', animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both` }}>
               <div
                 style={{
                   width: '40px',
@@ -336,7 +304,9 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
                   src={unitIconUrl(unit)}
                   alt={unit}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  onError={(e) => { e.currentTarget.style.display = 'none' }}
+                  onError={(e) => {
+                    ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                  }}
                 />
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-ally-inactive)' }}>{unit}</div>
@@ -349,7 +319,7 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
       <div style={{ marginBottom: '32px' }}>
         <div style={guideSectionLabelStyle}>Best Comps</div>
         <div className="flex flex-wrap gap-2">
-          {['Divine Ascension', 'Arbiter Court', 'Space Groove'].map((comp, i) => (
+          {synergy.bestComps.map((comp, i) => (
             <span
               key={comp}
               style={{
@@ -365,30 +335,33 @@ function SynergyDetail({ synergy, backLabel, onBack }: { synergy: TraitGuideEntr
       </div>
 
       {/* Counters */}
-      <div>
-        <div style={{ fontSize: '10px', color: 'var(--color-ally-label)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '8px' }}>
-          Counters
+      {synergy.counters && synergy.counters.length > 0 && (
+        <div style={{ marginBottom: '32px' }}>
+          <div style={guideSectionLabelStyle}>Counters</div>
+          <div className="flex flex-wrap gap-2">
+            {synergy.counters.map((counter, i) => (
+              <span
+                key={counter}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  background: 'rgba(248, 113, 113, 0.1)',
+                  border: '1px solid rgba(248, 113, 113, 0.2)',
+                  color: '#f87171',
+                  animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both`,
+                }}
+              >
+                {counter}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {['Anti-Divine', 'Anti-Arbiter', 'Anti-Space'].map((counter, i) => (
-            <span
-              key={counter}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '6px',
-                fontSize: '13px',
-                fontWeight: 500,
-                background: 'rgba(248, 113, 113, 0.1)',
-                border: '1px solid rgba(248, 113, 113, 0.2)',
-                color: '#f87171',
-                animation: `pillEnter 0.2s cubic-bezier(0.25, 1, 0.5, 1) ${i * 50}ms both`,
-              }}
-            >
-              {counter}
-            </span>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   )
 }
+
+
+

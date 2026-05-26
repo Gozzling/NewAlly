@@ -1,4 +1,6 @@
 import { useState, memo } from 'react'
+import { GuideCard } from '@/components/GuideCard'
+import { Button } from '@/components/Button'
 import { ChevronDown, ChevronUp, Swords, Pin, PinOff, FilePlus, Monitor } from 'lucide-react'
 import type { MetaComp } from '@/types/tft'
 import type { EnrichedMetaComp } from '@/lib/metaCompDisplay'
@@ -7,7 +9,6 @@ import {
   guideSectionLabelStyle,
   guideTierPillStyle,
   GUIDE_TIER_COLORS,
-  setGuideCardHover,
 } from '@/lib/guideTokens'
 import { UnitPortrait } from '@/components/UnitPortrait'
 import { itemIconUrl } from '@/utils/itemDisplay'
@@ -33,22 +34,8 @@ export const CompCard = memo(function CompCard({
   const tier = comp.tier ?? 'C'
   const tierColors = GUIDE_TIER_COLORS[tier] ?? GUIDE_TIER_COLORS.C
 
-  return (
-    <article
-      className="relative overflow-hidden"
-      style={{
-        ...guideCardBaseStyle,
-        animation: `cardEnter 0.4s cubic-bezier(0.25, 1, 0.5, 1) ${index * 40}ms both`,
-        ...(isPinned
-          ? {
-              borderColor: 'var(--color-ally-accent)40',
-              boxShadow: '0 0 0 1px var(--color-ally-accent)20',
-            }
-          : {}),
-      }}
-      onMouseEnter={(e) => setGuideCardHover(e.currentTarget, true)}
-      onMouseLeave={(e) => setGuideCardHover(e.currentTarget, false)}
-    >
+    return (
+      <GuideCard index={index} isPinned={!!isPinned}>
       <div className="flex items-center gap-3 p-3">
         <button
           type="button"
@@ -119,39 +106,22 @@ export const CompCard = memo(function CompCard({
           className="flex shrink-0 flex-col gap-0.5 pl-2"
           style={{ borderLeft: '1px solid var(--color-ally-border)' }}
         >
-          {(
-            [
-              { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
-              { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
-              { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
-            ] as const
-          ).map(({ icon: Icon, onClick, label }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={onClick}
-              title={label}
-              style={{
-                padding: '6px',
-                borderRadius: '6px',
-                background: 'transparent',
-                border: '1px solid transparent',
-                color: 'var(--color-ally-inactive)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--color-ally-accent)'
-                e.currentTarget.style.borderColor = 'var(--color-ally-accent)30'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--color-ally-inactive)'
-                e.currentTarget.style.borderColor = 'transparent'
-              }}
-            >
-              <Icon className="size-4" />
-            </button>
-          ))}
+{(
+              [
+                { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
+                { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
+                { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
+              ] as const
+            ).map(({ icon: Icon, onClick, label }) => (
+              <Button
+                key={label}
+                onClick={onClick}
+                aria-label={label}
+                variant="secondary"
+              >
+                <Icon className="size-4" />
+              </Button>
+            ))}
         </div>
       </div>
 
@@ -248,6 +218,6 @@ export const CompCard = memo(function CompCard({
           ) : null}
         </div>
       ) : null}
-    </article>
+    </GuideCard>
   )
 })

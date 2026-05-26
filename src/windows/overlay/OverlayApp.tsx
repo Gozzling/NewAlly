@@ -10,6 +10,7 @@ import { OverlayCoachPanel } from './components/OverlayCoachPanel'
 import { OverlayAugmentRecommendations } from './components/OverlayAugmentRecommendations'
 import { useOverlayRecommendations } from '@/hooks/useOverlayRecommendations'
 import type { TftGameState } from '@/types/tft'
+import { Footer } from '@/components/Footer';
 
 function HudBar({
   gold,
@@ -46,17 +47,21 @@ export function OverlayApp() {
   }, [])
 
   if (!state?.isInGame) {
-    return (
+return (
+    <>
       <div className="w-full h-full flex items-center justify-center pointer-events-none">
         <div className="rounded-lg border border-ally-border bg-ally-card/90 px-4 py-2 text-[10px] text-ally-muted">
           Waiting for TFT...
         </div>
       </div>
-    )
+      <Footer />
+    </>
+  )
   }
 
   return (
-    <div className="w-full h-full relative pointer-events-none">
+    <>
+      <div className="w-full h-full relative pointer-events-none">
       <div className="flex items-center justify-between mb-2">
         <HudBar
           gold={state.gold}
@@ -78,7 +83,9 @@ export function OverlayApp() {
         <OverlayMiniBoard />
         <OverlayItemPanel />
         {guideModeEnabled && <OverlayShopGuide />}
-      </div>
     </div>
+    </div>
+    <Footer />
+    </>
   )
 }
