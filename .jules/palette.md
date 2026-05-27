@@ -1,0 +1,3 @@
+## 2025-05-27 - Icon Button Accessibility and Tooltip Parity
+**Learning:** Icon-only buttons (top bar, sidebar, action cards) were missing both `aria-label` for screen readers and `title` for mouse tooltips. For togglable actions like 'Pin', dynamic updates to both attributes are necessary for immediate feedback. When icons are stored in data arrays (e.g., `NAV_TABS`), they must be explicitly set to `aria-hidden="true"` to avoid redundant announcements.
+**Action:** Always implement `aria-label` and `title` with identical values for icon-only buttons. Use `React.cloneElement` or similar patterns to inject `aria-hidden` into icons passed as data.

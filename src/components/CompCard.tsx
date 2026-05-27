@@ -106,22 +106,30 @@ export const CompCard = memo(function CompCard({
           className="flex shrink-0 flex-col gap-0.5 pl-2"
           style={{ borderLeft: '1px solid var(--color-ally-border)' }}
         >
-{(
-              [
-                { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
-                { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
-                { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
-              ] as const
-            ).map(({ icon: Icon, onClick, label }) => (
-              <Button
-                key={label}
-                onClick={onClick}
-                aria-label={label}
-                variant="secondary"
-              >
-                <Icon className="size-4" />
-              </Button>
-            ))}
+          <Button
+            onClick={() => onPinToggle?.(comp.compName)}
+            aria-label={isPinned ? 'Unpin' : 'Pin'}
+            title={isPinned ? 'Unpin' : 'Pin'}
+            variant="secondary"
+          >
+            {isPinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
+          </Button>
+          <Button
+            onClick={() => onImport?.(comp)}
+            aria-label="Import"
+            title="Import"
+            variant="secondary"
+          >
+            <FilePlus className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            onClick={() => onOverlayToggle?.(comp)}
+            aria-label="Overlay"
+            title="Overlay"
+            variant="secondary"
+          >
+            <Monitor className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
