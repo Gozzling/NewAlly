@@ -3,6 +3,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { subscribeToStateSnapshots } from '@/services/ipcService';
 import { fetchPlayerCard, getActiveGame, getServerStatus } from '@/services/riotApiClient';
 import { DesktopRightRail } from '@/components/shell/DesktopRightRail';
+
 import { TeamBuilder } from '@/pages/TeamBuilder';
 import { MatchHistory } from '@/pages/MatchHistory';
 import { UnitGuide } from '@/pages/UnitGuide';
@@ -12,12 +13,12 @@ import { CompsPage } from '@/pages/CompsPage';
 import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
+import { Footer } from '@/components/Footer';
 
 
 
 
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Footer } from '@/components/Footer';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
@@ -874,7 +875,7 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                   setActivePage(tab.id);
                   setSelectedUnitId(null);
                 }}
-                className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
+className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
                     ? 'bg-ally-elevated text-ally-text'
                     : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
@@ -1033,11 +1034,11 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
           )}
           </div>
         </div>
-
         <DesktopRightRail serverStatus={serverStatus} />
+        <Footer />
       </div>
-      </div>
-    <Footer />
-    </ThemeProvider>
+</div>
+
+      </ThemeProvider>
   );
 }
