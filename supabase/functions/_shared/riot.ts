@@ -23,12 +23,35 @@ export function validateRegion(region: string): string {
 }
 
 export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
-    throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
+  if (!gameName || gameName.length > 16 || /[\x00-\x1F\x7F]/.test(gameName)) {
+    throw new RiotError("Invalid gameName format or length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
-    throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
+  if (!tagLine || tagLine.length > 5 || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid tagLine format or length", "BAD_REQUEST", 400);
   }
+}
+
+export function validateSummonerName(name: string): string {
+  if (/[\x00-\x1F\x7F]/.test(name)) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  const n = name.trim();
+  if (!n || n.length > 16) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  return n;
+}
+
+export function validateCount(count: unknown, defaultValue = 20, max = 50): number {
+  const c = parseInt(String(count), 10);
+  if (isNaN(c)) return defaultValue;
+  return Math.min(Math.max(c, 1), max);
+}
+
+export function validateOffset(offset: unknown, defaultValue = 0): number {
+  const o = parseInt(String(offset), 10);
+  if (isNaN(o)) return defaultValue;
+  return Math.max(o, 0);
 }
 
 export function validatePuuid(puuid: string): void {
@@ -208,6 +231,9 @@ export function jsonResponse(data: unknown, status = 200): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
     },
   });
 }

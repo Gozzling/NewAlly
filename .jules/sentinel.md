@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-14 - Standardized API Security Headers and Input Sanitization
+**Vulnerability:** Missing standard security headers in API responses and insufficient sanitization of user-provided strings against control characters. Control characters like `\n` or `\x00` could be used to manipulate log output or bypass certain string-matching logic.
+**Learning:** API-only responses should explicitly disable browser features like MIME-type sniffing and framing to minimize the attack surface. Validating for control characters *before* trimming whitespace is critical, as trimming might hide certain injection attempts while leaving others intact.
+**Prevention:** Enforce `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive `Content-Security-Policy` in a centralized `jsonResponse` utility. Use a reusable `validateSummonerName` (or similar) pattern that checks for control characters using `[\x00-\x1F\x7F]` at the entry point of all edge functions.
