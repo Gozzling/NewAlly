@@ -14,10 +14,7 @@ import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
 import { Footer } from '@/components/Footer';
-
-
-
-
+import { AllySpinner } from '@/components/AllyLoading';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
@@ -339,10 +336,11 @@ function InGamePage() {
         </select>
         <button
           onClick={handleSearch}
-          className="rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 ally-transition-filter"
-          style={{ border: 'none', cursor: 'pointer' }}
+          disabled={loading}
+          aria-label={loading ? 'Searching...' : 'Search live game'}
+          className="flex items-center gap-2 rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg ally-transition-filter hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Search
+          {loading ? <><AllySpinner className="size-4" /><span>Searching...</span></> : 'Search'}
         </button>
       </div>
 
@@ -875,7 +873,9 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                   setActivePage(tab.id);
                   setSelectedUnitId(null);
                 }}
-className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
+                aria-label={tab.label}
+                aria-current={activePage === tab.id ? 'page' : undefined}
+                className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
                     ? 'bg-ally-elevated text-ally-text'
                     : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
