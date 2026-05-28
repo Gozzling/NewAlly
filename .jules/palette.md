@@ -1,0 +1,3 @@
+## 2025-05-28 - Accessibility and Tooltip Parity in Shell Navigation
+**Learning:** Adding the native `title` attribute to icon-only buttons that already have custom visual tooltips (like the sidebar navigation in `DesktopApp.tsx`) causes a "double tooltip" regression where both appear for mouse users. However, `aria-label` remains essential for screen readers. Additionally, when using `cloneElement` to inject `aria-hidden="true"` into icons passed via data structures, using `React.isValidElement` is a necessary safeguard.
+**Action:** Always verify if a custom tooltip implementation exists before adding `title`. Use `React.isValidElement` before calling `cloneElement` on dynamic components or elements.
