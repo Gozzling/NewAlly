@@ -5,6 +5,8 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
+  validateSummonerName,
+  validateCount,
 } from "../_shared/riot.ts";
 
 interface Summoner {
@@ -79,13 +81,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const name = String(body.name ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
-    const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
-
-    if (!name || name.length > 16) {
-      return jsonResponse({ error: "Invalid 'name'", code: "BAD_REQUEST" }, 400);
-    }
+    const name = validateSummonerName(String(body.name ?? ""));
+    const count = validateCount(body.count);
 
     // 1. Resolve summoner
     const summoner = await riotPlatformFetch<Summoner>(
