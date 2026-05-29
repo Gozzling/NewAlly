@@ -37,15 +37,27 @@ function indexItemsByName(items: TFTStaticItem[]): Map<string, TFTStaticItem> {
   return map
 }
 
-function unitApiName(unit: Unit, setNumber: number): string {
+function indexByName<T extends { name: string }>(rows: T[]): Map<string, T> {
+  const map = new Map<string, T>()
+  for (const row of rows) {
+    const key = normKey(row.name)
+    if (!map.has(key)) map.set(key, row)
+  }
+  return map
+}
+
+function unitApiName(unit: Unit, setNumber: number, seedUnit?: TFTStaticUnit): string {
+  const explicit = unit.apiName?.trim()
+  if (explicit) return explicit
+  if (seedUnit?.apiName) return seedUnit.apiName
   if (unit.id.startsWith('TFT')) return unit.id
   const core = unit.id.replace(/^u_/, '').replace(/_/g, '')
   const pascal = core.replace(/\b\w/g, (c) => c.toUpperCase())
   return `TFT${setNumber}_${pascal}`
 }
 
-function unitToStatic(unit: Unit, setNumber: number): TFTStaticUnit {
-  const apiName = unitApiName(unit, setNumber)
+function unitToStatic(unit: Unit, setNumber: number, seedUnit?: TFTStaticUnit): TFTStaticUnit {
+  const apiName = unitApiName(unit, setNumber, seedUnit)
   return {
     apiName,
     name: unit.name,
@@ -71,19 +83,19 @@ function unitToStatic(unit: Unit, setNumber: number): TFTStaticUnit {
       range: unit.stats.range,
     },
     role: null,
-    iconPath: null,
+    iconPath: seedUnit?.iconPath ?? null,
     iconUrl: resolveUnitIconUrl(unit),
   }
 }
 
-function traitToStatic(trait: Synergy, setNumber: number): TFTStaticTrait {
-  const apiName = `TFT${setNumber}_${trait.name.replace(/[^a-zA-Z0-9]/g, '')}`
+function traitToStatic(trait: Synergy, setNumber: number, seedTrait?: TFTStaticTrait): TFTStaticTrait {
+  const apiName = seedTrait?.apiName ?? `TFT${setNumber}_${trait.name.replace(/[^a-zA-Z0-9]/g, '')}`
   return {
     apiName,
     name: trait.name,
     description: trait.description,
-    iconPath: null,
-    iconUrl: trait.iconUrl ?? null,
+    iconPath: seedTrait?.iconPath ?? null,
+    iconUrl: trait.iconUrl ?? seedTrait?.iconUrl ?? null,
     thresholds: trait.thresholds.map((t) => ({
       minUnits: t.count,
       maxUnits: null,
@@ -294,8 +306,10 @@ export function catalogFromGameData(
   }
 
   const setNumber = gameData.setNumber || seed.setNumber
-  const units = gameData.champions.map((u) => unitToStatic(u, setNumber))
-  const traits = gameData.traits.map((t) => traitToStatic(t, setNumber))
+  const seedUnitsByName = indexByName(seed.catalog.units)
+  const seedTraitsByName = indexByName(seed.catalog.traits)
+  const units = gameData.champions.map((u) => unitToStatic(u, setNumber, seedUnitsByName.get(normKey(u.name))))
+  const traits = gameData.traits.map((t) => traitToStatic(t, setNumber, seedTraitsByName.get(normKey(t.name))))
   const items = resolveCatalogItems(seed.catalog.items, gameData.items, true)
   const augments = gameData.augments.map(augmentToStatic)
 

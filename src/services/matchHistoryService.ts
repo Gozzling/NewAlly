@@ -146,6 +146,7 @@ function parseMatch(detail: MatchDetail, puuid: string): Match {
       date: new Date(info.game_datetime),
       gameLength: info.game_length,
       gameType: info.tft_game_type,
+      setNumber: info.tft_set_number,
       units: [],
       augments: [],
       traits: [],
@@ -179,6 +180,7 @@ function parseMatch(detail: MatchDetail, puuid: string): Match {
     date: new Date(info.game_datetime),
     gameLength: info.game_length,
     gameType: info.tft_game_type,
+    setNumber: info.tft_set_number,
     units: unitNames,
     unitBuilds,
     traitLines,
@@ -435,7 +437,7 @@ export async function fetchPlayerMatchHistory(
   }
 }
 
-const SET_HISTORY_PAGE_SIZE = 100
+const SET_HISTORY_PAGE_SIZE = 50
 const SET_HISTORY_MAX_PAGES = 30
 
 function matchSetNumber(m: Match): number {
@@ -463,7 +465,7 @@ export async function fetchPlayerMatchHistoryForSet(
   options: { pageSize?: number; maxPages?: number; offlineMode?: boolean } = {},
 ): Promise<Match[]> {
   const log = logFn ?? console.log
-  const pageSize = Math.min(options.pageSize ?? SET_HISTORY_PAGE_SIZE, 100)
+  const pageSize = Math.min(options.pageSize ?? SET_HISTORY_PAGE_SIZE, SET_HISTORY_PAGE_SIZE)
   const maxPages = options.maxPages ?? SET_HISTORY_MAX_PAGES
 
   if (options.offlineMode) {

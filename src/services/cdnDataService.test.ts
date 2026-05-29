@@ -1,6 +1,29 @@
 import { describe, it, expect } from 'vitest'
-import { transformAugments, transformItems, transformSetAugmentsFromCdn } from '@/services/cdnDataService'
+import {
+  hasViableTFTSetData,
+  transformAugments,
+  transformItems,
+  transformSetAugmentsFromCdn,
+} from '@/services/cdnDataService'
 import { formatTftText } from '@/utils/formatTftText'
+
+describe('hasViableTFTSetData', () => {
+  const viable = {
+    setNumber: 17,
+    champions: [{}],
+    traits: [{}],
+    items: [{}],
+    augments: [{}],
+  } as unknown as Parameters<typeof hasViableTFTSetData>[0]
+
+  it('accepts set data only when all consumer buckets have rows', () => {
+    expect(hasViableTFTSetData(viable)).toBe(true)
+    expect(hasViableTFTSetData({ ...viable, champions: [] })).toBe(false)
+    expect(hasViableTFTSetData({ ...viable, traits: [] })).toBe(false)
+    expect(hasViableTFTSetData({ ...viable, items: [] })).toBe(false)
+    expect(hasViableTFTSetData({ ...viable, augments: [] })).toBe(false)
+  })
+})
 
 describe('transformItems', () => {
   const itemsIcon = 'ASSETS/Maps/TFT/Icons/Items/TFT_Item_DebugFirstHit.TFT_Set17.tex'
