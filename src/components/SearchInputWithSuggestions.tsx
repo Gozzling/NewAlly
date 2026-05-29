@@ -76,7 +76,7 @@ export function SearchInputWithSuggestions({
     }
     if (n.length < minQueryLength && nk.length < minQueryLength) return []
     const base = filterSearchSuggestions(value, kinds, maxSuggestions)
-    const prep = prependSuggestions.filter((s) => labelMatchesQuery(s.label, value))
+    const prep = prependSuggestions.filter((s) => labelMatchesQuery(s.label, value, s))
     const seen = new Set(prep.map((s) => `${s.kind}:${s.label}`))
     const rest = base.filter((s) => !seen.has(`${s.kind}:${s.label}`))
     return [...prep, ...rest].slice(0, maxSuggestions)
