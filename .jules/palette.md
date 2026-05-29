@@ -1,0 +1,3 @@
+## 2025-05-15 - [Accessibility & Tooltip Parity for Icon Buttons]
+**Learning:** Icon-only buttons often lack both screen reader labels and native tooltips, creating a disjointed experience for different users. Additionally, when icons are passed as React elements in data structures, they often leak into the accessibility tree unless explicitly hidden.
+**Action:** Implement a pattern of adding both `aria-label` and `title` with identical descriptive values to icon-only buttons. Use `React.cloneElement` to safely inject `aria-hidden="true"` into SVGs within dynamic components like navigation bars to ensure clean accessibility tree announcements.
