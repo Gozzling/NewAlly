@@ -544,6 +544,15 @@ function cacheMissingUnitIcons(data: TFTSetData): boolean {
   return missing > data.champions.length * 0.1
 }
 
+export function hasViableTFTSetData(data: TFTSetData): boolean {
+  return (
+    data.champions.length > 0 &&
+    data.traits.length > 0 &&
+    data.items.length > 0 &&
+    data.augments.length > 0
+  )
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1)
@@ -634,7 +643,7 @@ export const BUNDLED_SET_DATA: TFTSetData = getFallbackSetData()
 export async function getSetData(): Promise<{ data: TFTSetData; source: "cdn" | "bundled" }> {
   try {
     const cached = await getCachedSetData()
-    if (cached && !isStale(cached) && !cacheMissingUnitIcons(cached.data)) {
+    if (cached && !isStale(cached) && hasViableTFTSetData(cached.data) && !cacheMissingUnitIcons(cached.data)) {
       return {
         data: {
           ...cached.data,
@@ -649,6 +658,9 @@ export async function getSetData(): Promise<{ data: TFTSetData; source: "cdn" | 
 
   try {
     const fresh = await fetchLatest()
+    if (!hasViableTFTSetData(fresh)) {
+      throw new Error("CDN: incomplete set data")
+    }
     try {
       await cacheSetData(fresh)
     } catch {

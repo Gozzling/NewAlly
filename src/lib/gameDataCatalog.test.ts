@@ -14,8 +14,8 @@ function runtimeGameData(items: ItemGuideEntry[]): RuntimeGameData {
         name: 'Aatrox',
         cost: 1,
         traits: [],
-        ability: { name: '', description: '' },
-        stats: { hp: 0, ad: 0, armor: 0, mr: 0, atkSpeed: 0, range: 0 },
+        ability: { name: '', description: '', damage: '' },
+        stats: { hp: 0, ad: 0, ap: 0, armor: 0, mr: 0, atkSpeed: 0, range: 0 },
       },
     ],
     traits: [
@@ -38,6 +38,41 @@ function runtimeGameData(items: ItemGuideEntry[]): RuntimeGameData {
 }
 
 describe('catalogFromGameData item merge', () => {
+  it('preserves canonical unit apiName from hydrated runtime rows', () => {
+    const masterYi = FALLBACK_SEED.champions.find((unit) => unit.name === 'Master Yi')
+    if (!masterYi?.apiName) throw new Error('Master Yi seed row missing')
+
+    const catalog = catalogFromGameData(
+      {
+        ...runtimeGameData([]),
+        champions: [masterYi],
+        traits: [],
+      },
+      FALLBACK_SEED,
+    )
+
+    expect(catalog.units[0]?.apiName).toBe(masterYi.apiName)
+    expect(catalog.getUnitByApiName(masterYi.apiName)?.name).toBe('Master Yi')
+  })
+
+  it('preserves seed trait apiName when runtime traits only include display names', () => {
+    const nova = FALLBACK_SEED.traits.find((trait) => trait.name === 'N.O.V.A.')
+    const seedNova = FALLBACK_SEED.catalog.traits.find((trait) => trait.name === 'N.O.V.A.')
+    if (!nova || !seedNova) throw new Error('N.O.V.A. seed row missing')
+
+    const catalog = catalogFromGameData(
+      {
+        ...runtimeGameData([]),
+        champions: [],
+        traits: [nova],
+      },
+      FALLBACK_SEED,
+    )
+
+    expect(catalog.traits[0]?.apiName).toBe(seedNova.apiName)
+    expect(catalog.getTraitByApiName(seedNova.apiName)?.name).toBe('N.O.V.A.')
+  })
+
   it('keeps full seed catalog when CDN returns a partial set-list', () => {
     const partialCdn: ItemGuideEntry[] = [
       {
