@@ -197,11 +197,13 @@ function parseMatch(detail: MatchDetail, puuid: string): Match {
 const STORAGE_PREFIX = 'tft-ally::'
 const LEGACY_HISTORY_KEY_PREFIX = 'history:'
 const ENRICHED_HISTORY_KEY_PREFIX = 'history-enriched:'
+const ENRICHED_HISTORY_PAGE_KEY_PREFIX = 'history-enriched-page:'
 
 function isMatchHistoryLogicalKey(key: string): boolean {
   return (
     key.startsWith(LEGACY_HISTORY_KEY_PREFIX) ||
-    key.startsWith(ENRICHED_HISTORY_KEY_PREFIX)
+    key.startsWith(ENRICHED_HISTORY_KEY_PREFIX) ||
+    key.startsWith(ENRICHED_HISTORY_PAGE_KEY_PREFIX)
   )
 }
 
@@ -223,7 +225,12 @@ function isPlayerMatchHistoryLogicalKey(
 ): boolean {
   const legacyPrefix = `${LEGACY_HISTORY_KEY_PREFIX}${region}:${puuid}:`
   const enrichedPrefix = `${ENRICHED_HISTORY_KEY_PREFIX}${region}:${puuid}:`
-  return logicalKey.startsWith(legacyPrefix) || logicalKey.startsWith(enrichedPrefix)
+  const enrichedPagePrefix = `${ENRICHED_HISTORY_PAGE_KEY_PREFIX}${region}:${puuid}:`
+  return (
+    logicalKey.startsWith(legacyPrefix) ||
+    logicalKey.startsWith(enrichedPrefix) ||
+    logicalKey.startsWith(enrichedPagePrefix)
+  )
 }
 
 function isValidStoredCacheEntry(raw: string | null): boolean {
@@ -232,14 +239,22 @@ function isValidStoredCacheEntry(raw: string | null): boolean {
     const entry = JSON.parse(raw) as { value?: unknown; expiresAt?: number; data?: unknown }
     if (typeof entry.expiresAt === 'number' && Date.now() > entry.expiresAt) return false
     const payload = entry.value ?? entry.data
-    return Array.isArray(payload) && payload.length > 0
+    if (Array.isArray(payload)) return payload.length > 0
+    if (payload && typeof payload === 'object') {
+      const page = payload as { matches?: unknown }
+      return Array.isArray(page.matches) && page.matches.length > 0
+    }
+    return false
   } catch {
     return false
   }
 }
 
 function bucketForLogicalKey(logicalKey: string): 'legacy' | 'enriched' | null {
-  if (logicalKey.startsWith(ENRICHED_HISTORY_KEY_PREFIX)) return 'enriched'
+  if (
+    logicalKey.startsWith(ENRICHED_HISTORY_KEY_PREFIX) ||
+    logicalKey.startsWith(ENRICHED_HISTORY_PAGE_KEY_PREFIX)
+  ) return 'enriched'
   if (logicalKey.startsWith(LEGACY_HISTORY_KEY_PREFIX)) return 'legacy'
   return null
 }
@@ -549,23 +564,42 @@ export async function fetchPlayerMatchHistoryForSet(
   return collected
 }
 
-/** Riot match history via normalize → enrich → validate pipeline (canonical shape for UI). */
-export async function fetchEnrichedPlayerMatchHistory(
+export type EnrichedMatchHistoryPage = {
+  matches: EnrichedMatch[]
+  matchIdCount: number
+  failedDetailCount: number
+  hasMore: boolean
+}
+
+function isValidEnrichedMatchHistoryPage(
+  value: EnrichedMatchHistoryPage | null,
+): value is EnrichedMatchHistoryPage {
+  return Boolean(
+    value &&
+    Array.isArray(value.matches) &&
+    typeof value.matchIdCount === 'number' &&
+    typeof value.failedDetailCount === 'number' &&
+    typeof value.hasMore === 'boolean',
+  )
+}
+
+/** Riot match history page with ID-page metadata for correct pagination. */
+export async function fetchEnrichedPlayerMatchHistoryPage(
   puuid: string,
   region: RiotRegion,
   count = 20,
   offset = 0,
   logFn?: (msg: string) => void,
   options: { forceRefresh?: boolean; offlineMode?: boolean } = {},
-): Promise<EnrichedMatch[]> {
+): Promise<EnrichedMatchHistoryPage> {
   const log = logFn ?? console.log
   const { forceRefresh = false, offlineMode = false } = options
-  const cacheKey = `history-enriched:${region}:${puuid}:${count}:${offset}`
+  const pageCacheKey = `${ENRICHED_HISTORY_PAGE_KEY_PREFIX}${region}:${puuid}:${count}:${offset}`
 
   if (!forceRefresh) {
-    const cached = getCache<EnrichedMatch[]>(cacheKey)
-    if (cached && cached.length > 0) {
-      log('[MH] Returning cached enriched matches: ' + cached.length)
+    const cached = getCache<EnrichedMatchHistoryPage>(pageCacheKey)
+    if (isValidEnrichedMatchHistoryPage(cached) && cached.matches.length > 0) {
+      log('[MH] Returning cached enriched match page: ' + cached.matches.length)
       return cached
     }
   }
@@ -574,7 +608,7 @@ export async function fetchEnrichedPlayerMatchHistory(
     throw new NetworkError('No cached enriched history available. You appear to be offline.')
   }
 
-  removeCache(cacheKey)
+  removeCache(pageCacheKey)
 
   const matchRegion = regionToMatchRegion(region)
   const matchIds = await retryWithBackoff(
@@ -587,7 +621,7 @@ export async function fetchEnrichedPlayerMatchHistory(
     if (offset === 0) {
       throw new NoMatchHistoryError('No match history found for this player')
     }
-    return []
+    return { matches: [], matchIdCount: 0, failedDetailCount: 0, hasMore: false }
   }
 
   const CONCURRENCY_LIMIT = 10
@@ -614,12 +648,56 @@ export async function fetchEnrichedPlayerMatchHistory(
   const enriched = details
     .filter((d): d is MatchDetail => d !== null)
     .map((d) => pipelineRiotMatchDetail(d, puuid))
-
-  if (enriched.length > 0) {
-    setCache(cacheKey, enriched, ONE_DAY)
+  const failedDetailCount = details.length - enriched.length
+  const page: EnrichedMatchHistoryPage = {
+    matches: enriched,
+    matchIdCount: matchIds.length,
+    failedDetailCount,
+    hasMore: matchIds.length === count,
   }
 
-  return enriched
+  if (enriched.length > 0) {
+    setCache(pageCacheKey, page, ONE_DAY)
+  }
+
+  return page
+}
+
+/** Riot match history via normalize → enrich → validate pipeline (canonical shape for UI). */
+export async function fetchEnrichedPlayerMatchHistory(
+  puuid: string,
+  region: RiotRegion,
+  count = 20,
+  offset = 0,
+  logFn?: (msg: string) => void,
+  options: { forceRefresh?: boolean; offlineMode?: boolean } = {},
+): Promise<EnrichedMatch[]> {
+  const log = logFn ?? console.log
+  const { forceRefresh = false } = options
+  const cacheKey = `${ENRICHED_HISTORY_KEY_PREFIX}${region}:${puuid}:${count}:${offset}`
+
+  if (!forceRefresh) {
+    const cached = getCache<EnrichedMatch[]>(cacheKey)
+    if (cached && cached.length > 0) {
+      log('[MH] Returning cached enriched matches: ' + cached.length)
+      return cached
+    }
+  }
+
+  removeCache(cacheKey)
+
+  const page = await fetchEnrichedPlayerMatchHistoryPage(
+    puuid,
+    region,
+    count,
+    offset,
+    logFn,
+    options,
+  )
+  if (page.matches.length > 0) {
+    setCache(cacheKey, page.matches, ONE_DAY)
+  }
+  return page.matches
 }
 
 /**
@@ -652,6 +730,12 @@ export function getCachedEnrichedMatchHistory(
   count = 20,
   offset = 0,
 ): EnrichedMatch[] | null {
+  const pageKey = `${ENRICHED_HISTORY_PAGE_KEY_PREFIX}${region}:${puuid}:${count}:${offset}`
+  const cachedPage = getCache<EnrichedMatchHistoryPage>(pageKey)
+  if (isValidEnrichedMatchHistoryPage(cachedPage) && cachedPage.matches.length > 0) {
+    return cachedPage.matches
+  }
+
   const enrichedKey = `${ENRICHED_HISTORY_KEY_PREFIX}${region}:${puuid}:${count}:${offset}`
   const cached = getCache<EnrichedMatch[]>(enrichedKey)
   if (cached && cached.length > 0) return cached
