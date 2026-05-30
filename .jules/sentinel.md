@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-14 - Defense-in-Depth for Riot API Parameters
+**Vulnerability:** Weak input validation for summoner names and numeric parameters (`count`, `offset`). Summoner names were only checked for length after trimming, allowing potential control character injection or obfuscation. Numeric parameters were manually parsed with inconsistent range clamping.
+**Learning:** Performing security checks (like regex for control characters) *before* trimming whitespace is crucial to catch non-printable characters that might otherwise be ignored or misinterpreted by downstream systems. Centralizing numeric parsing with default values and strict clamping prevents DoS (via large `count`) and logic errors (via negative `offset`).
+**Prevention:** Implement centralized validation utilities that return sanitized (trimmed/clamped) values. Always perform negative-pattern checks (like blacklisting control characters `[\x00-\x1F\x7F]`) before data sanitization (trimming) to ensure the integrity of the input.

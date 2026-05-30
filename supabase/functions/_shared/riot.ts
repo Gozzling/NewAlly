@@ -22,13 +22,45 @@ export function validateRegion(region: string): string {
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateSummonerName(name: string): string {
+  if (!name || /[\x00-\x1F\x7F]/.test(name)) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  const trimmed = name.trim();
+  if (trimmed.length < 3 || trimmed.length > 16) {
+    throw new RiotError("Summoner name must be 3-16 characters", "BAD_REQUEST", 400);
+  }
+  return trimmed;
+}
+
+export function validateRiotId(
+  gameName: string,
+  tagLine: string,
+): { gameName: string; tagLine: string } {
+  if (/[\x00-\x1F\x7F]/.test(gameName) || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid characters in Riot ID", "BAD_REQUEST", 400);
+  }
+  const gn = gameName.trim();
+  const tl = tagLine.trim();
+  if (!gn || gn.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!tl || tl.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: gn, tagLine: tl };
+}
+
+export function validateCount(count: any, defaultValue = 20, max = 50): number {
+  const c = Number(count);
+  if (isNaN(c)) return defaultValue;
+  return Math.min(Math.max(c, 1), max);
+}
+
+export function validateOffset(offset: any): number {
+  const o = Number(offset);
+  if (isNaN(o)) return 0;
+  return Math.max(o, 0);
 }
 
 export function validatePuuid(puuid: string): void {
