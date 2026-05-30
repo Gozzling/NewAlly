@@ -1,0 +1,3 @@
+## 2024-05-30 - App shell accessibility and navigation clarity
+**Learning:** Icon-only buttons in a desktop application shell (sidebar, window controls, top bar) present significant accessibility barriers if they lack descriptive `aria-label` attributes and state indicators. Users relying on screen readers or keyboard navigation need explicit confirmation of both the button's purpose and its current state (e.g., active tab, expanded dropdown).
+**Action:** Always apply `aria-label` to icon-only buttons. Use `aria-current="page"` for active navigation elements and `aria-expanded`/`aria-haspopup` for toggles. Add subtle visual indicators (like the vertical accent line) and tactile feedback (`active:scale-95`) to reinforce the application's structure.
