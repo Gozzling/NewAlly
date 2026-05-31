@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import {
-  fetchEnrichedPlayerMatchHistory,
+  fetchEnrichedPlayerMatchHistoryPage,
   enrichCachedLegacyMatches,
   getCachedMatchHistory,
   hasCachedMatchHistory,
@@ -1251,7 +1251,7 @@ export function MatchHistory({
     historyOffsetRef.current = 0
     setLoading(true); setError(null)
     try {
-      const enriched = await fetchEnrichedPlayerMatchHistory(
+      const page = await fetchEnrichedPlayerMatchHistoryPage(
         selectedPlayer.puuid,
         storeRegion,
         LIMIT,
@@ -1263,14 +1263,14 @@ export function MatchHistory({
 
       const startLp = (selectedPlayer.lp ?? 0) as number
       const computedRows = buildMatchRowsFromEnriched(
-        enriched,
+        page.matches,
         startLp,
         selectedPlayer?.rank ?? '',
         selectedPlayer?.tier ?? '',
       )
       setMatches(computedRows)
-      historyOffsetRef.current = enriched.length
-      setHasMore(enriched.length === LIMIT)
+      historyOffsetRef.current = page.matchIdCount
+      setHasMore(page.hasMore)
       setIsShowingCached(false)
     } catch (err) {
       if (generation !== loadGenerationRef.current) return
@@ -1294,7 +1294,7 @@ export function MatchHistory({
     setLoadingMore(true)
     try {
       const offset = historyOffsetRef.current
-      const enriched = await fetchEnrichedPlayerMatchHistory(
+      const page = await fetchEnrichedPlayerMatchHistoryPage(
         selectedPlayer.puuid,
         storeRegion,
         LIMIT,
@@ -1303,7 +1303,7 @@ export function MatchHistory({
         { forceRefresh: false, offlineMode: false },
       )
       if (generation !== loadGenerationRef.current) return
-      if (enriched.length === 0) { setHasMore(false); return }
+      if (page.matchIdCount === 0) { setHasMore(false); return }
 
       const anchor = matches[matches.length - 1]
       let runningLp: number | null = anchor?.lpAtEnd ?? (selectedPlayer.lp ?? null)
@@ -1311,7 +1311,7 @@ export function MatchHistory({
         runningLp -= anchor.lpChange
       }
 
-      const newRows = enriched.map((e) => {
+      const newRows = page.matches.map((e) => {
         const placement = resolveMatchPlacement(e.match.placement)
         const lpChange = resolveMatchLpChange(e, placement)
         const lpAtEnd = runningLp
@@ -1327,15 +1327,13 @@ export function MatchHistory({
         }
       })
 
-      let appended = 0
       setMatches((prev) => {
         const seen = new Set(prev.map((m) => m.matchId))
         const unique = newRows.filter((r) => !seen.has(r.matchId))
-        appended = unique.length
         return [...prev, ...unique]
       })
-      historyOffsetRef.current = offset + enriched.length
-      setHasMore(enriched.length === LIMIT && appended > 0)
+      historyOffsetRef.current = offset + page.matchIdCount
+      setHasMore(page.hasMore)
     } catch {
       if (generation === loadGenerationRef.current) {
         setHasMore(false)

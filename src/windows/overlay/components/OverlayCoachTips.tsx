@@ -86,7 +86,9 @@ export function OverlayCoachTips() {
         const raw = await fetchPlayerMatchHistoryForSet(puuid, region, CURRENT_TFT_SET_NUMBER);
         if (cancelled) return;
         const summary = buildPlayerHistorySummary(raw, Math.min(raw.length, COACH_HISTORY_MAX_GAMES));
-        persistCachedCoachSummary(region, puuid, summary);
+        if (raw.length > 0) {
+          persistCachedCoachSummary(region, puuid, summary);
+        }
         broadcastCoachMatchHistorySummary(summary);
         useAppStore.getState().setCoachMatchHistory(summary);
         setCacheEpoch((n) => n + 1);

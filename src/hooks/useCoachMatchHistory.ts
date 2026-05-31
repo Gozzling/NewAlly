@@ -178,7 +178,9 @@ export function useCoachMatchHistory(
           Math.min(raw.length, COACH_HISTORY_MAX_GAMES),
         );
         setApiSummary(summary);
-        writeCache(region, puuid, targetSet, summary);
+        if (raw.length > 0) {
+          writeCache(region, puuid, targetSet, summary);
+        }
         broadcastCoachMatchHistorySummary(summary);
       } catch (e) {
         if (!cancelled) {
