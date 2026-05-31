@@ -20,7 +20,6 @@ import { Footer } from '@/components/Footer';
 
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
@@ -163,10 +162,6 @@ function InGamePage() {
 
   const [searchName, setSearchName] = useState('')
   const ingameSummonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
-  const { placeholderAnimated: ingameSearchPlaceholder } = useTypewriterPlaceholder(
-    ingameSummonerExamples,
-    searchName.length > 0,
-  )
   const [region, setRegion] = useState('na1')
   const [loading, setLoading] = useState(false)
   const [gameFound, setGameFound] = useState(true)
@@ -304,7 +299,8 @@ function InGamePage() {
         <SearchInputWithSuggestions
           value={searchName}
           onChange={setSearchName}
-          placeholder={ingameSearchPlaceholder || 'Summoner name…'}
+          placeholder="Summoner name…"
+          animatedPlaceholderWords={ingameSummonerExamples}
           kinds={['summoner']}
           wrapperClassName="flex-1"
           inputStyle={{
@@ -602,11 +598,6 @@ export function DesktopApp() {
     return out
   }, [champions, rosterAugments])
 
-  const { placeholderAnimated: headerPlaceholderAnimated } = useTypewriterPlaceholder(
-    headerTypewriterWords,
-    headerSearch.length > 0,
-  )
-
   const clearMatchHistorySummonerPrefill = useCallback(() => {
     setMatchHistorySummonerPrefill(null)
   }, [])
@@ -792,7 +783,8 @@ export function DesktopApp() {
           <SearchInputWithSuggestions
             value={headerSearch}
             onChange={setHeaderSearch}
-            placeholder={headerPlaceholderAnimated || 'Search items, units, traits…'}
+            placeholder="Search items, units, traits…"
+            animatedPlaceholderWords={headerTypewriterWords}
             kinds="all"
             maxSuggestions={10}
             onSuggestionPick={handleGlobalSearchPick}
