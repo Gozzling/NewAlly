@@ -3,6 +3,7 @@ import type { MatchDetail } from '@/types/riot'
 import {
   clearAllMatchHistoryCache,
   fetchEnrichedPlayerMatchHistoryPage,
+  fetchPlayerMatchHistoryForSet,
   InvalidPlayerError,
 } from './matchHistoryService'
 
@@ -27,7 +28,7 @@ vi.mock('./riotApiClient', () => ({
 
 const PUUID = 'player-puuid'
 
-function matchDetail(matchId: string): MatchDetail {
+function matchDetail(matchId: string, setNumber = 17): MatchDetail {
   return {
     metadata: {
       data_version: '1',
@@ -40,8 +41,8 @@ function matchDetail(matchId: string): MatchDetail {
       game_version: 'test',
       queue_id: 1100,
       tft_game_type: 'standard',
-      tft_set_number: 17,
-      tft_set_core_name: 'TFTSet17',
+      tft_set_number: setNumber,
+      tft_set_core_name: `TFTSet${setNumber}`,
       participants: [
         {
           puuid: PUUID,
@@ -88,5 +89,31 @@ describe('fetchEnrichedPlayerMatchHistoryPage', () => {
     expect(page.matchIdCount).toBe(3)
     expect(page.failedDetailCount).toBe(1)
     expect(page.hasMore).toBe(true)
+  })
+})
+
+describe('fetchPlayerMatchHistoryForSet', () => {
+  beforeEach(() => {
+    clearAllMatchHistoryCache()
+    riotMocks.fetchMatchIds.mockReset()
+    riotMocks.fetchMatchDetail.mockReset()
+  })
+
+  it('uses Riot set metadata when filtering coach history to the current set', async () => {
+    riotMocks.fetchMatchIds.mockResolvedValue(['set-17-match', 'set-16-match'])
+    riotMocks.fetchMatchDetail.mockImplementation((matchId: string) =>
+      Promise.resolve(matchDetail(matchId, matchId === 'set-17-match' ? 17 : 16)),
+    )
+
+    const matches = await fetchPlayerMatchHistoryForSet(
+      PUUID,
+      'na1',
+      17,
+      () => {},
+      { pageSize: 2, maxPages: 1 },
+    )
+
+    expect(matches.map((match) => match.matchId)).toEqual(['set-17-match'])
+    expect(matches[0].setNumber).toBe(17)
   })
 })
