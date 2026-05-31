@@ -22,13 +22,34 @@ export function validateRegion(region: string): string {
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateSummonerName(name: string): string {
+  if (!name) throw new RiotError("Summoner name is required", "BAD_REQUEST", 400);
+  if (/[\x00-\x1F\x7F]/.test(name)) {
+    throw new RiotError("Invalid characters in summoner name", "BAD_REQUEST", 400);
+  }
+  const trimmed = name.trim();
+  if (trimmed.length < 3 || trimmed.length > 16) {
+    throw new RiotError("Invalid summoner name length", "BAD_REQUEST", 400);
+  }
+  return trimmed;
+}
+
+export function validateRiotId(gameName: string, tagLine: string): { gameName: string, tagLine: string } {
+  if (gameName && /[\x00-\x1F\x7F]/.test(gameName)) {
+    throw new RiotError("Invalid characters in gameName", "BAD_REQUEST", 400);
+  }
+  if (tagLine && /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid characters in tagLine", "BAD_REQUEST", 400);
+  }
+  const g = gameName.trim();
+  const t = tagLine.trim();
+  if (!g || g.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!t || t.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: g, tagLine: t };
 }
 
 export function validatePuuid(puuid: string): void {
@@ -48,6 +69,18 @@ export function validateMatchId(matchId: string): void {
   if (!/^[A-Z0-9_]+$/.test(matchId)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+}
+
+export function validateCount(count: unknown): number {
+  const n = Number(count ?? 20);
+  if (isNaN(n)) throw new RiotError("Invalid count", "BAD_REQUEST", 400);
+  return Math.min(Math.max(n, 1), 50);
+}
+
+export function validateOffset(offset: unknown): number {
+  const n = Number(offset ?? 0);
+  if (isNaN(n)) throw new RiotError("Invalid offset", "BAD_REQUEST", 400);
+  return Math.max(n, 0);
 }
 
 function regionToContinent(region: string): string {
@@ -110,10 +143,10 @@ export async function riotAccountFetch(
   tagLine: string,
 ): Promise<{ puuid: string; gameName: string; tagLine: string }> {
   validateRegion(region);
-  validateRiotId(gameName, tagLine);
+  const { gameName: g, tagLine: t } = validateRiotId(gameName, tagLine);
   await waitForRateLimit();
   const continent = regionToContinent(region);
-  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(g)}/${encodeURIComponent(t)}`;
   const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
