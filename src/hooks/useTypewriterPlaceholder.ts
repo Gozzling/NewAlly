@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 
 /** Typing animation for search placeholders (matches Items / Units / Traits / Augments guides). */
 export function useTypewriterPlaceholder(words: string[], pause = false) {
   const [typingText, setTypingText] = useState('')
   const [showCursor, setShowCursor] = useState(true)
-  const wordsKey = words.join('\0')
+  const wordsKey = useMemo(() => words.join('\0'), [words])
 
   useEffect(() => {
     if (pause || words.length === 0) return
@@ -42,7 +42,7 @@ export function useTypewriterPlaceholder(words: string[], pause = false) {
     type()
 
     return () => clearTimeout(timeout)
-  }, [wordsKey, words.length, pause])
+  }, [wordsKey, pause])
 
   useEffect(() => {
     const cursorInterval = setInterval(() => {
