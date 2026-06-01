@@ -22,6 +22,7 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
+import { Timer } from '@/components/Timer';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
 import { PageBackBar } from '@/components/PageBackBar';
@@ -173,7 +174,7 @@ function InGamePage() {
   const [showingDemo, setShowingDemo] = useState(true)
   const [players, setPlayers] = useState(MOCK_PLAYERS)
   const [gameData, setGameData] = useState<any>(null)
-  const [gameLength, setGameLength] = useState(0)
+  const [gameStartTimeMs, setGameStartTimeMs] = useState<number | null>(null)
 
   const handleSearch = async () => {
     if (!searchName.trim()) return
@@ -182,7 +183,7 @@ function InGamePage() {
     setShowingDemo(false)
     setGameFound(false)
     setGameData(null)
-    setGameLength(0)
+    setGameStartTimeMs(null)
 
     try {
       // First fetch playerCard to get puuid
@@ -216,17 +217,10 @@ function InGamePage() {
 
       setPlayers(parsedPlayers)
 
-      // Start game length timer
+      // Set game start time for Timer
       const startTime = (activeGame as any).gameStartTime || Date.now()
-      const initialLength = Math.floor((Date.now() - startTime) / 1000)
-      setGameLength(initialLength)
-
-      const timer = setInterval(() => {
-        setGameLength(Math.floor((Date.now() - startTime) / 1000))
-      }, 1000)
-
-      // Store timer ID for cleanup
-      ;(window as any).gameTimer = timer
+      const startMs = startTime > 10_000_000_000 ? startTime : startTime * 1000
+      setGameStartTimeMs(startMs)
     } catch (err) {
       console.error('[INGAME] Search error:', err)
       setGameFound(false)
@@ -235,25 +229,10 @@ function InGamePage() {
     }
   }
 
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if ((window as any).gameTimer) {
-        clearInterval((window as any).gameTimer)
-      }
-    }
-  }, [])
-
   const getPlacementColor = (place: number) => {
     if (place === 1) return '#fbbf24'
     if (place <= 4) return '#4ade80'
     return '#ef4444'
-  }
-
-  const formatGameLength = (seconds: number) => {
-    const m = Math.floor(seconds / 60)
-    const s = seconds % 60
-    return `${m}:${s.toString().padStart(2, '0')}`
   }
 
   const getGameMode = (queueId: number) => {
@@ -293,7 +272,7 @@ function InGamePage() {
           <div>
             <div style={{ fontSize: '11px', color: 'var(--color-ally-muted)', marginBottom: '4px' }}>Game Length</div>
             <div className="font-display text-sm font-bold text-ally-accent">
-              {formatGameLength(gameLength)}
+              {gameStartTimeMs && <Timer startTimeMs={gameStartTimeMs} />}
             </div>
           </div>
         </div>

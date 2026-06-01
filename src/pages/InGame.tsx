@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import {
   fetchPlayerCard,
@@ -14,6 +14,7 @@ import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggesti
 import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners'
 import { AllySpinner } from '@/components/AllyLoading'
+import { Timer } from '@/components/Timer'
 
 export function getPlacementColor(place: number) {
   if (place === 1) return '#fbbf24'
@@ -96,12 +97,6 @@ export function formatInGameError(err: unknown): string {
   return 'Something went wrong. Check your connection and try again.'
 }
 
-export function formatGameLength(seconds: number) {
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
 export function getGameMode(queueId: number) {
   const modes: Record<number, string> = {
     1090: 'Normal',
@@ -132,46 +127,13 @@ export function InGamePage() {
   const [activeGame, setActiveGame] = useState<Record<string, unknown> | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
   const [livePlayers, setLivePlayers] = useState<LiveLobbyPlayer[]>([])
-  const [liveTimerSeconds, setLiveTimerSeconds] = useState(0)
-
-  const gameTimerAnchorRef = useRef<{ baseSec: number; atMs: number } | null>(null)
-  const gameTimerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const [gameStartTimeMs, setGameStartTimeMs] = useState<number | null>(null)
 
   const ingameSummonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
   const { placeholderAnimated: ingameSearchPlaceholder } = useTypewriterPlaceholder(
     ingameSummonerExamples,
     searchInput.length > 0,
   )
-
-  const stopGameTimer = useCallback(() => {
-    if (gameTimerIntervalRef.current) {
-      clearInterval(gameTimerIntervalRef.current)
-      gameTimerIntervalRef.current = null
-    }
-    gameTimerAnchorRef.current = null
-  }, [])
-
-  const startGameTimer = useCallback(
-    (game: Record<string, unknown>) => {
-      stopGameTimer()
-      const baseSec = parseSpectatorGameLengthSeconds(game)
-      gameTimerAnchorRef.current = { baseSec, atMs: Date.now() }
-      const tick = () => {
-        const a = gameTimerAnchorRef.current
-        if (!a) return
-        setLiveTimerSeconds(a.baseSec + Math.floor((Date.now() - a.atMs) / 1000))
-      }
-      tick()
-      gameTimerIntervalRef.current = setInterval(tick, 1000)
-    },
-    [stopGameTimer],
-  )
-
-  useEffect(() => {
-    return () => {
-      stopGameTimer()
-    }
-  }, [stopGameTimer])
 
   const handleLoadStats = useCallback(
     async (rowIndex: number) => {
@@ -235,13 +197,12 @@ export function InGamePage() {
       return
     }
 
-    stopGameTimer()
     setIsLoading(true)
     setLoadingPhase('player')
     setHasSearched(true)
     setActiveGame(null)
     setLivePlayers([])
-    setLiveTimerSeconds(0)
+    setGameStartTimeMs(null)
     setError(null)
 
     try {
@@ -273,7 +234,8 @@ export function InGamePage() {
         }
       })
       setLivePlayers(parsed)
-      startGameTimer(game)
+      const baseSec = parseSpectatorGameLengthSeconds(game)
+      setGameStartTimeMs(Date.now() - baseSec * 1000)
     } catch (err) {
       console.error('[INGAME] Search error:', err)
       setActiveGame(null)
@@ -314,7 +276,7 @@ export function InGamePage() {
             </span>
           </div>
           <div className="text-body font-bold text-ally-accent font-numbers">
-            Live: {formatGameLength(liveTimerSeconds)}
+            Live: {gameStartTimeMs && <Timer startTimeMs={gameStartTimeMs} />}
           </div>
         </div>
       )}
