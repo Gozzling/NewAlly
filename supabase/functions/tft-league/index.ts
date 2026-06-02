@@ -2,7 +2,7 @@ import {
   riotPlatformFetch,
   jsonResponse,
   errorResponse,
-  validatePuuid,
+  validateSummonerId,
   validateRegion,
 } from "../_shared/riot.ts";
 
@@ -22,10 +22,8 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const summonerId = String(body.summonerId ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
-
-    validatePuuid(summonerId);
+    const summonerId = validateSummonerId(String(body.summonerId ?? ""));
 
     const data = await riotPlatformFetch(
       region,

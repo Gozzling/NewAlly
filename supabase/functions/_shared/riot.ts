@@ -50,6 +50,20 @@ export function validateMatchId(matchId: string): void {
   }
 }
 
+export function validateSummonerId(summonerId: string): string {
+  if (/[\x00-\x1F\x7F]/.test(summonerId)) {
+    throw new RiotError("Control characters detected", "BAD_REQUEST", 400);
+  }
+  const s = summonerId.trim();
+  if (!s || s.length < 1 || s.length > 64) {
+    throw new RiotError("Invalid summonerId length", "BAD_REQUEST", 400);
+  }
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(s)) {
+    throw new RiotError("Invalid summonerId format", "BAD_REQUEST", 400);
+  }
+  return s;
+}
+
 function regionToContinent(region: string): string {
   const r = region.toLowerCase();
   switch (r) {
