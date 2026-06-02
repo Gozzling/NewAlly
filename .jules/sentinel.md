@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-14 - Specific Validation for Encrypted Summoner IDs
+**Vulnerability:** Use of `validatePuuid` for encrypted Summoner IDs in proxy functions. While both are encrypted strings from Riot, they have different length and format constraints.
+**Learning:** Defense-in-depth requires validation to be as specific as possible. Reusing PUUID validation for other identifiers can lead to either overly permissive checks or false negatives depending on Riot's internal ID rotation.
+**Prevention:** Implement specific validation logic for each unique identifier type (PUUID, Summoner ID, Match ID, Riot ID) to ensure strict adherence to the expected API contract and prevent bypasses.
