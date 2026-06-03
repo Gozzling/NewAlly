@@ -5,3 +5,7 @@
 ## 2025-06-15 - (N)$ Array Searches in Nested History Loops
 **Learning:** In match history aggregation, helper functions like `canonicalUnitName` and `traitCountsFromUnitNames` are often called inside loops that iterate over dozens of matches. When these helpers use `array.find()` on large rosters (champions, traits), the overall complexity becomes (M \cdot U \cdot (C + T))$, which scales poorly.
 **Action:** Always pre-compute lookup Maps for static data rosters at the entry point of aggregation functions and pass them down to helpers. This reduces complexity to (M \cdot U)$ and provides a measurable speedup (~92% in this case).
+
+## 2025-06-20 - Redundant Array Traversals in Match Stats
+**Learning:** Calculating aggregate match statistics (top-4 rate, win rate by comp, etc.) using multiple separate filter/map/reduce passes and nested loops for group-by operations causes significant performance overhead as match history grows.
+**Action:** Use a single-pass iteration with intermediate hash-map counters to aggregate all metrics simultaneously. This reduces complexity from O(N*C) to O(N) and minimizes temporary array allocations.
