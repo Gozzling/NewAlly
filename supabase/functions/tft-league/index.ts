@@ -22,14 +22,12 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const summonerId = String(body.summonerId ?? "").trim();
+    const puuid = validatePuuid(String(body.summonerId ?? ""));
     const region = validateRegion(String(body.region ?? "euw1"));
-
-    validatePuuid(summonerId);
 
     const data = await riotPlatformFetch(
       region,
-      `/tft/league/v1/by-puuid/${encodeURIComponent(summonerId)}`,
+      `/tft/league/v1/by-puuid/${encodeURIComponent(puuid)}`,
     );
 
     return jsonResponse(data);
