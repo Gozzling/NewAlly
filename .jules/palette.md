@@ -1,0 +1,3 @@
+## 2025-06-03 - [Main Dashboard Accessibility]
+**Learning:** For icon-only buttons in a complex dashboard, implementing both `aria-label` (for screen readers) and `title` (for native tooltips) ensures parity across users. However, for elements with custom visual tooltips (like sidebar tabs), the native `title` should be omitted to avoid "double tooltips". `aria-current="page"` is essential for indicating the active navigation state.
+**Action:** Always check for existing custom tooltip implementations before adding `title`. Use `React.cloneElement` to inject `aria-hidden="true"` into dynamically rendered icons.
