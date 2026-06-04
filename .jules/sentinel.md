@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-05-14 - Return-Sanitized Pattern and Control Character Protection
+**Vulnerability:** Potential for functional regressions where untrimmed user input is used in API calls despite passing validation, and risk of control character injection in Riot IDs or PUUIDs.
+**Learning:** Performing regex checks for control characters (\x00-\x1F\x7F) *before* trimming ensures that non-printable characters are correctly identified. Refactoring validation functions to return sanitized (trimmed) values ensures that callers always use the validated data, preventing accidental use of raw input.
+**Prevention:** Always design validation utilities to return the sanitized output. Enforce control character checks at the very beginning of the validation pipeline.
