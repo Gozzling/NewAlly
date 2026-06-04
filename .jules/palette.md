@@ -1,0 +1,3 @@
+## 2025-05-14 - Unified Accessibility for Desktop Shell
+**Learning:** Icon-only utility buttons in the top bar (Discord, Notifications, Settings) benefit from both `aria-label` and `title` to provide parity between screen readers and mouse tooltips. However, sidebar navigation buttons already using custom UI tooltips should avoid the native `title` attribute to prevent "double tooltips" while still requiring `aria-label` and `aria-current="page"` for accessibility.
+**Action:** Use `aria-label` + `title` for global utility buttons without custom tooltips; use `aria-label` + `aria-current` (and `aria-hidden` for internal SVGs) for sidebar/navigation elements with existing custom tooltips.
