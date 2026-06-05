@@ -8,7 +8,6 @@ import { StatCard } from '../components/StatCard'
 import { MatchTable } from '../components/MatchTable'
 import { Search, User, AlertCircle, Loader2, Clock } from 'lucide-react'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners'
 import type { SearchSuggestion } from '@/utils/searchSuggestions'
 import { normalizeSearchText } from '@/utils/searchSuggestions'
@@ -44,10 +43,6 @@ export function PlayerSearch() {
   }, [storeRegion])
 
   const summonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
-  const { placeholderAnimated: playerSearchPlaceholder } = useTypewriterPlaceholder(
-    summonerExamples,
-    query.length > 0,
-  )
 
   const recentSummonerSuggestions = useMemo((): SearchSuggestion[] => {
     const n = normalizeSearchText(query)
@@ -97,7 +92,8 @@ export function PlayerSearch() {
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
-          placeholder={playerSearchPlaceholder || 'Summoner name…'}
+          placeholder="Summoner name…"
+          animatedPlaceholderWords={summonerExamples}
           kinds={['summoner']}
           prependSuggestions={recentSummonerSuggestions}
           wrapperClassName="relative flex-1"

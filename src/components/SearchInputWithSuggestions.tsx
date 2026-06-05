@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react'
 import { X } from 'lucide-react'
+import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import type { SearchSuggestion, SearchSuggestionKind } from '@/utils/searchSuggestions'
 import {
   filterSearchSuggestions,
@@ -24,7 +25,8 @@ export interface SearchInputWithSuggestionsProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder'> {
   value: string
   onChange: (value: string) => void
-  placeholder: string
+  placeholder?: string
+  animatedPlaceholderWords?: string[]
   kinds: SearchSuggestionKind[] | 'all'
   minQueryLength?: number
   maxSuggestions?: number
@@ -45,7 +47,8 @@ export interface SearchInputWithSuggestionsProps
 export function SearchInputWithSuggestions({
   value,
   onChange,
-  placeholder,
+  placeholder = '',
+  animatedPlaceholderWords,
   kinds,
   minQueryLength = 2,
   maxSuggestions = 8,
@@ -63,6 +66,21 @@ export function SearchInputWithSuggestions({
 }: SearchInputWithSuggestionsProps) {
   const componentId = useId()
   const [open, setOpen] = useState(false)
+
+  const { placeholderAnimated } = useTypewriterPlaceholder(
+    animatedPlaceholderWords ?? [],
+    value.length > 0,
+  )
+
+  /**
+   * Use the animated placeholder if provided, otherwise fall back to the static placeholder.
+   * We use the static placeholder as a fallback even when animated words are provided to
+   * avoid showing an empty string during initial frames or blank typewriter cycles.
+   */
+  const finalPlaceholder = (animatedPlaceholderWords?.length && placeholderAnimated)
+    ? placeholderAnimated
+    : placeholder
+
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -141,7 +159,7 @@ export function SearchInputWithSuggestions({
         ref={inputRef}
         type="text"
         value={value}
-        placeholder={placeholder}
+        placeholder={finalPlaceholder}
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => {
           cancelBlur()
