@@ -5,6 +5,7 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
+  validateCount,
 } from "../_shared/riot.ts";
 
 interface Summoner {
@@ -81,7 +82,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const name = String(body.name ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
-    const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
+    const count = validateCount(body.count);
 
     if (!name || name.length > 16) {
       return jsonResponse({ error: "Invalid 'name'", code: "BAD_REQUEST" }, 400);
@@ -103,19 +104,16 @@ Deno.serve(async (req: Request) => {
     const matches: ParsedMatch[] = [];
     for (const matchId of matchIds) {
       try {
-        validateMatchId(matchId);
+        const validatedMatchId = validateMatchId(matchId);
         const detail = await riotRegionalFetch<MatchDetail>(
           region,
-          `/tft/match/v1/matches/${encodeURIComponent(matchId)}`,
+          `/tft/match/v1/matches/${encodeURIComponent(validatedMatchId)}`,
         );
 
         const participant =
           detail.info.participants.find((p) => p.puuid === summoner.puuid) ??
           detail.info.participants[0];
 
-        // Find participant by matching PUUID via participants array ordering is not guaranteed,
-        // so we return raw match data and let the client parse. For now we send the raw Riot shape
-        // to keep parity with direct API usage.
         matches.push({
           matchId: detail.metadata.match_id,
           date: new Date(detail.info.game_datetime).toISOString(),
