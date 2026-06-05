@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-06-05 - Pre-trim Control Character Validation
+**Vulnerability:** Control character injection in user-provided Riot identifiers. If strings are trimmed before being checked for control characters like `\n` or `\r`, they might bypass validation if the character is at the edge of the string.
+**Learning:** Security validation (like regex checks for non-printable characters) must always be performed on the *raw* input string before any normalization or trimming occurs. Trimming can "hide" malicious characters that might still be interpreted dangerously by downstream systems or when interpolated into logs/URLs.
+**Prevention:** Implement a centralized validation pattern where the raw input is checked for control characters first, then trimmed, then validated against the specific format (e.g., PUUID regex), and finally the sanitized value is returned to ensure it is used throughout the rest of the application.
