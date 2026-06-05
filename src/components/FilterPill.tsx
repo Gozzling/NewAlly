@@ -29,6 +29,7 @@ export const FilterPill = memo(function FilterPill({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className={`font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/30 ${caseCls} ${pad} ${className}`.trim()}
       style={guideFilterButtonStyle(selected)}
     >
