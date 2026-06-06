@@ -1,0 +1,3 @@
+## 2026-06-06 - [TFT Ally Accessibility Baseline]
+**Learning:** Icon-only buttons in the shell (top bar/sidebar) lacked ARIA labels and titles. Sidebar navigation used a non-semantic div with no navigation role or current state indicator. Top-bar buttons benefit from both 'aria-label' and 'title' for parity, while sidebar buttons with custom visual tooltips should avoid native 'title' to prevent "double tooltips".
+**Action:** Always implement 'aria-label' on icon-only buttons, 'aria-current="page"' on active nav tabs, and wrap decorative icons in 'aria-hidden="true"'. Use 'title' only when a custom tooltip is absent.
