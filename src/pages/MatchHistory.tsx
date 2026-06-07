@@ -1495,16 +1495,20 @@ export function MatchHistory({
           <button
             type="submit"
             disabled={searching}
+            aria-label={searching ? 'Searching for summoner' : 'Search summoner'}
             style={{
               background: C.accent, border: 'none', borderRadius: 8,
               padding: '0 16px', color: '#000', fontSize: 13,
               fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, letterSpacing: '0.04em',
-              cursor: 'pointer', opacity: searching ? 0.6 : 1, transition: 'opacity 0.15s',
+              cursor: searching ? 'default' : 'pointer', opacity: searching ? 0.6 : 1, transition: 'opacity 0.15s',
               display: 'flex', alignItems: 'center', gap: 6,
             }}
           >
             {searching ? (
-              <span style={{ display: 'inline-block', width: 14, height: 14, border: '2px solid #000', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+              <>
+                <span style={{ display: 'inline-block', width: 14, height: 14, border: '2px solid #000', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+                <span>Searching...</span>
+              </>
             ) : (
               'Search'
             )}
