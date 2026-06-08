@@ -5,7 +5,6 @@ import { AugmentRecommendationsPanel } from '@/components/AugmentRecommendations
 import { GameIcon } from '@/components/GameIcon'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { useGameDataAugments } from '@/hooks/useGameDataAugments'
 import type { GuideAugment } from '@/lib/augmentProjections'
@@ -87,11 +86,6 @@ export function AugmentGuide({
     [augments],
   )
 
-  const { placeholderAnimated: augmentsSearchPlaceholder } = useTypewriterPlaceholder(
-    placeholderWords.length > 0 ? placeholderWords : AUGMENTS_PLACEHOLDER_FALLBACK,
-    query.length > 0,
-  )
-
   const filtered = useMemo(() => {
     let list = query
       ? augments.filter(
@@ -154,7 +148,8 @@ export function AugmentGuide({
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
-          placeholder={augmentsSearchPlaceholder || 'Search augments…'}
+            placeholder="Search augments…"
+            animatedPlaceholderWords={placeholderWords.length > 0 ? placeholderWords : AUGMENTS_PLACEHOLDER_FALLBACK}
           kinds={['augment']}
           wrapperClassName="w-full mb-6"
           listZIndex={80}
