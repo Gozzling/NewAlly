@@ -37,7 +37,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const validated = validateRiotId(gameName, tagLine);
+    gameName = validated.gameName;
+    tagLine  = validated.tagLine;
 
     // Step 1: resolve GameName#TagLine → PUUID via Riot Account API
     const account   = await riotAccountFetch(region, gameName, tagLine);

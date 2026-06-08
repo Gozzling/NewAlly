@@ -36,7 +36,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const validated = validateRiotId(gameName, tagLine);
+    gameName = validated.gameName;
+    tagLine  = validated.tagLine;
 
     const account = await riotAccountFetch(region, gameName, tagLine);
     const summoner = await riotPlatformFetch<{
