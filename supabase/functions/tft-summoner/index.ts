@@ -21,23 +21,23 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
+    let gameNameInput = String(body.gameName ?? "");
+    let tagLineInput  = String(body.tagLine  ?? "");
     const region = validateRegion(String(body.region ?? "euw1"));
 
     // Support combined "GameName#TagLine" in 'name' field
-    if (!gameName && body.name) {
+    if (!gameNameInput && body.name) {
       const combined = String(body.name).trim();
       const hashIdx  = combined.lastIndexOf('#');
       if (hashIdx === -1) {
-        gameName = combined;
+        gameNameInput = combined;
       } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
+        gameNameInput = combined.slice(0, hashIdx);
+        tagLineInput  = combined.slice(hashIdx + 1);
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const { gameName, tagLine } = validateRiotId(gameNameInput, tagLineInput);
 
     // Step 1: resolve GameName#TagLine → PUUID via Riot Account API
     const account   = await riotAccountFetch(region, gameName, tagLine);
