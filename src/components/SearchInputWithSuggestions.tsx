@@ -17,6 +17,7 @@ import {
   normalizeSearchText,
   suggestionKindLabel,
 } from '@/utils/searchSuggestions'
+import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 
 export type { SearchSuggestion, SearchSuggestionKind }
 
@@ -26,6 +27,7 @@ export interface SearchInputWithSuggestionsProps
   onChange: (value: string) => void
   placeholder: string
   kinds: SearchSuggestionKind[] | 'all'
+  animatedPlaceholderWords?: string[]
   minQueryLength?: number
   maxSuggestions?: number
   prependSuggestions?: SearchSuggestion[]
@@ -59,12 +61,20 @@ export function SearchInputWithSuggestions({
   listZIndex = 50,
   inputRef,
   prependWhenEmpty = false,
+  animatedPlaceholderWords = [],
   ...inputProps
 }: SearchInputWithSuggestionsProps) {
   const componentId = useId()
   const [open, setOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const { placeholderAnimated } = useTypewriterPlaceholder(
+    animatedPlaceholderWords,
+    value.length > 0 || animatedPlaceholderWords.length === 0,
+  )
+
+  const finalPlaceholder = placeholderAnimated || placeholder
 
   const suggestions = useMemo(() => {
     if (!enableSuggestions) return []
@@ -141,7 +151,7 @@ export function SearchInputWithSuggestions({
         ref={inputRef}
         type="text"
         value={value}
-        placeholder={placeholder}
+        placeholder={finalPlaceholder}
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => {
           cancelBlur()
