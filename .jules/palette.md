@@ -1,0 +1,3 @@
+## 2026-06-10 - [Sidebar Accessibility Patterns]
+**Learning:** The monolithic dashboard shell (`DesktopApp.tsx`) uses icon-only buttons for both dynamic navigation (mapped from `NAV_TABS`) and static utility actions (Settings, Profile). These require consistent `aria-label` implementation and `aria-current="page"` for active state tracking to be accessible to screen readers. Decorative icons passed through data structures must be safely wrapped in `React.isValidElement` before applying `aria-hidden`.
+**Action:** Always apply `role="navigation"` to sidebar containers and ensure both mapped and static icon buttons receive descriptive labels and state markers. Use `React.cloneElement` with an `as any` cast for safe prop injection into icon elements.
