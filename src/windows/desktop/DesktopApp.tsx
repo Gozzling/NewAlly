@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { subscribeToStateSnapshots } from '@/services/ipcService';
 import { fetchPlayerCard, getActiveGame, getServerStatus } from '@/services/riotApiClient';
@@ -866,7 +866,11 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
       {/* Body */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Icon Sidebar */}
-        <div className="w-14 bg-[#111111] flex flex-col items-center py-3 gap-1 flex-shrink-0 border-r border-ally-border">
+        <div
+          role="navigation"
+          aria-label="Sidebar"
+          className="w-14 bg-[#111111] flex flex-col items-center py-3 gap-1 flex-shrink-0 border-r border-ally-border"
+        >
           {NAV_TABS.map((tab) => (
             <div key={tab.id} className="relative group">
               <button
@@ -875,13 +879,17 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                   setActivePage(tab.id);
                   setSelectedUnitId(null);
                 }}
-className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
+                aria-label={tab.label}
+                aria-current={activePage === tab.id ? 'page' : undefined}
+                className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
                     ? 'bg-ally-elevated text-ally-text'
                     : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
                 }`}
               >
-                {tab.icon}
+                {React.isValidElement(tab.icon)
+                  ? React.cloneElement(tab.icon as React.ReactElement, { 'aria-hidden': 'true' } as any)
+                  : tab.icon}
               </button>
               <div className="absolute left-12 top-1/2 -translate-y-1/2 bg-ally-elevated border border-ally-border text-ally-text text-[12px] px-4 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-card">
                 {tab.label}
@@ -896,13 +904,23 @@ className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer
                 clearNavStack();
                 setActivePage('settings');
               }}
+              aria-label="Settings"
+              aria-current={activePage === 'settings' ? 'page' : undefined}
               className={`w-10 h-10 rounded-lg flex items-center justify-center ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                 activePage === 'settings'
                   ? 'bg-ally-elevated text-ally-text'
                   : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
               }`}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <circle cx="12" cy="12" r="3"/>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
               </svg>
@@ -913,8 +931,21 @@ className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer
           </div>
           {/* Profile */}
           <div className="relative group">
-            <button className="w-10 h-10 rounded-lg flex items-center justify-center text-ally-muted hover:bg-ally-elevated hover:text-ally-text ally-transition-filter">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+            <button
+              aria-label="Profile"
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-ally-muted hover:bg-ally-elevated hover:text-ally-text ally-transition-filter"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-5 h-5"
+                aria-hidden="true"
+              >
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
