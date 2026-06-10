@@ -21,12 +21,9 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const r = validateRegion(String(body.region ?? "euw1"));
 
-    const data = await riotPlatformFetch(
-      region,
-      "/tft/status/v1/platform-data",
-    );
+    const data = await riotPlatformFetch(r, "/tft/status/v1/platform-data");
 
     return jsonResponse(data);
   } catch (err) {
