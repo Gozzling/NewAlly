@@ -324,6 +324,7 @@ export function InGamePage() {
           value={searchInput}
           onChange={setSearchInput}
           placeholder={ingameSearchPlaceholder || 'Summoner name…'}
+          aria-label="Search summoner"
           kinds={['summoner']}
           wrapperClassName="flex-1"
           inputClassName="w-full bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
