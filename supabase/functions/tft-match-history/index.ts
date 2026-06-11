@@ -5,6 +5,7 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
+  validateSummonerName,
 } from "../_shared/riot.ts";
 
 interface Summoner {
@@ -79,13 +80,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const name = String(body.name ?? "").trim();
+    const name = validateSummonerName(String(body.name ?? ""));
     const region = validateRegion(String(body.region ?? "euw1"));
     const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
-
-    if (!name || name.length > 16) {
-      return jsonResponse({ error: "Invalid 'name'", code: "BAD_REQUEST" }, 400);
-    }
 
     // 1. Resolve summoner
     const summoner = await riotPlatformFetch<Summoner>(
@@ -101,9 +98,9 @@ Deno.serve(async (req: Request) => {
 
     // 3. Batch fetch match details (sequentially to respect rate limit)
     const matches: ParsedMatch[] = [];
-    for (const matchId of matchIds) {
+    for (let matchId of matchIds) {
       try {
-        validateMatchId(matchId);
+        matchId = validateMatchId(matchId);
         const detail = await riotRegionalFetch<MatchDetail>(
           region,
           `/tft/match/v1/matches/${encodeURIComponent(matchId)}`,
