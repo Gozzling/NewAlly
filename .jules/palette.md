@@ -1,0 +1,3 @@
+## 2025-05-15 - App Shell Accessibility & Tooltips
+**Learning:** Icon-only buttons in the main dashboard (Discord, Notifications, Settings, Window Controls) lacked both screen reader labels and visual tooltips. Implementing both `aria-label` and `title` with identical values ensures parity for all users. For dynamic icon injection in navigation arrays, `React.cloneElement` is an effective way to inject `aria-hidden="true"` into decorative SVGs without altering the data schema.
+**Action:** Always check the top-level shell for icon-only buttons during initial exploration and apply the `aria-label` + `title` + `aria-hidden` pattern consistently.
