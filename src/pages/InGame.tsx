@@ -11,7 +11,6 @@ import {
 import type { RiotRegion } from '@/types/riot'
 import { SupabaseError } from '@/services/supabaseService'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners'
 import { AllySpinner } from '@/components/AllyLoading'
 
@@ -138,10 +137,6 @@ export function InGamePage() {
   const gameTimerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const ingameSummonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
-  const { placeholderAnimated: ingameSearchPlaceholder } = useTypewriterPlaceholder(
-    ingameSummonerExamples,
-    searchInput.length > 0,
-  )
 
   const stopGameTimer = useCallback(() => {
     if (gameTimerIntervalRef.current) {
@@ -323,7 +318,8 @@ export function InGamePage() {
         <SearchInputWithSuggestions
           value={searchInput}
           onChange={setSearchInput}
-          placeholder={ingameSearchPlaceholder || 'Summoner name…'}
+          placeholder="Summoner name…"
+          animatedPlaceholderWords={ingameSummonerExamples}
           kinds={['summoner']}
           wrapperClassName="flex-1"
           inputClassName="w-full bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
