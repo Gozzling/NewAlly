@@ -16,38 +16,75 @@ const VALID_REGIONS = new Set([
 
 const VALID_CONTINENTS = new Set(["americas", "europe", "asia", "sea"]);
 
+function hasControlCharacters(str: string): boolean {
+  return /[\x00-\x1F\x7F]/.test(str);
+}
+
 export function validateRegion(region: string): string {
-  const r = region.toLowerCase();
+  if (hasControlCharacters(region)) {
+    throw new RiotError("Invalid region: control characters detected", "BAD_REQUEST", 400);
+  }
+  const r = region.toLowerCase().trim();
   if (VALID_REGIONS.has(r) || VALID_CONTINENTS.has(r)) return r;
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateSummonerName(name: string): string {
+  if (hasControlCharacters(name)) {
+    throw new RiotError("Invalid name: control characters detected", "BAD_REQUEST", 400);
+  }
+  const sanitized = name.trim();
+  if (!sanitized || sanitized.length > 16) {
+    throw new RiotError("Invalid name length", "BAD_REQUEST", 400);
+  }
+  return sanitized;
+}
+
+export function validateRiotId(
+  gameName: string,
+  tagLine: string,
+): { gameName: string; tagLine: string } {
+  if (hasControlCharacters(gameName) || hasControlCharacters(tagLine)) {
+    throw new RiotError("Invalid Riot ID: control characters detected", "BAD_REQUEST", 400);
+  }
+  const gn = gameName.trim();
+  const tl = tagLine.trim();
+  if (!gn || gn.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!tl || tl.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: gn, tagLine: tl };
 }
 
-export function validatePuuid(puuid: string): void {
+export function validatePuuid(puuid: string): string {
+  if (hasControlCharacters(puuid)) {
+    throw new RiotError("Invalid PUUID: control characters detected", "BAD_REQUEST", 400);
+  }
+  const sanitized = puuid.trim();
   // Riot PUUID format: base64-encoded string, typically 78 characters
-  if (!puuid || puuid.length < 63 || puuid.length > 100) {
+  if (!sanitized || sanitized.length < 63 || sanitized.length > 100) {
     throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(sanitized)) {
     throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
   }
+  return sanitized;
 }
 
-export function validateMatchId(matchId: string): void {
-  if (!matchId || matchId.length < 5 || matchId.length > 64) {
+export function validateMatchId(matchId: string): string {
+  if (hasControlCharacters(matchId)) {
+    throw new RiotError("Invalid matchId: control characters detected", "BAD_REQUEST", 400);
+  }
+  const sanitized = matchId.trim();
+  if (!sanitized || sanitized.length < 5 || sanitized.length > 64) {
     throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
+  if (!/^[A-Z0-9_]+$/.test(sanitized)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+  return sanitized;
 }
 
 function regionToContinent(region: string): string {
@@ -109,11 +146,11 @@ export async function riotAccountFetch(
   gameName: string,
   tagLine: string,
 ): Promise<{ puuid: string; gameName: string; tagLine: string }> {
-  validateRegion(region);
-  validateRiotId(gameName, tagLine);
+  const r = validateRegion(region);
+  const { gameName: gn, tagLine: tl } = validateRiotId(gameName, tagLine);
   await waitForRateLimit();
-  const continent = regionToContinent(region);
-  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+  const continent = regionToContinent(r);
+  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gn)}/${encodeURIComponent(tl)}`;
   const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
@@ -125,10 +162,10 @@ export async function riotPlatformFetch<T>(
   region: string,
   endpoint: string,
 ): Promise<T> {
-  validateRegion(region);
+  const r = validateRegion(region);
   await waitForRateLimit();
   const apiKey = getApiKey();
-  const url = `https://${region}.api.riotgames.com${endpoint}`;
+  const url = `https://${r}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
     headers: { "X-Riot-Token": apiKey },
@@ -147,10 +184,10 @@ export async function riotPlatformFetchOrNull<T>(
   region: string,
   endpoint: string,
 ): Promise<T | null> {
-  validateRegion(region);
+  const r = validateRegion(region);
   await waitForRateLimit();
   const apiKey = getApiKey();
-  const url = `https://${region}.api.riotgames.com${endpoint}`;
+  const url = `https://${r}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
     headers: { "X-Riot-Token": apiKey },
@@ -182,10 +219,10 @@ export async function riotRegionalFetch<T>(
   region: string,
   endpoint: string,
 ): Promise<T> {
-  validateRegion(region);
+  const r = validateRegion(region);
   await waitForRateLimit();
   const apiKey = getApiKey();
-  const continent = regionToContinent(region);
+  const continent = regionToContinent(r);
   const url = `https://${continent}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
