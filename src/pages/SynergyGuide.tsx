@@ -12,7 +12,6 @@ import { FilterPill } from '@/components/FilterPill'
 import { Shield, Swords, Zap, Hexagon } from 'lucide-react'
 import { Button } from '@/components/Button'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import {
   GUIDE_DETAIL_KEYFRAMES,
   guideAccentPillStyle,
@@ -79,11 +78,6 @@ export function SynergyGuide({
     onInitialTraitApplied?.()
   }, [initialTrait, traits, onInitialTraitApplied])
 
-  const { placeholderAnimated: traitsSearchPlaceholder } = useTypewriterPlaceholder(
-    TRAIT_GUIDE_PLACEHOLDER_WORDS,
-    query.length > 0,
-  )
-
   const filtered = useMemo(() => {
     let list = query
       ? traits.filter(
@@ -121,7 +115,8 @@ export function SynergyGuide({
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
-          placeholder={traitsSearchPlaceholder || 'Search traits…'}
+          placeholder="Search traits…"
+          animatedPlaceholderWords={TRAIT_GUIDE_PLACEHOLDER_WORDS}
           kinds={['trait']}
           wrapperClassName="w-full mb-6"
           listZIndex={80}

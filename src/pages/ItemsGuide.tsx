@@ -8,7 +8,6 @@ import { itemPortraitUrls } from '@/utils/iconResolver'
 import { unitMatchKey } from '@/utils/unitDisplay'
 import { normalizeItemId } from '@/shared/gameEngine'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildItemGuideEntries, type ItemGuideEntry } from '@/lib/tftStaticMappers'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
@@ -86,12 +85,10 @@ export function ItemsGuide({
     onInitialItemApplied?.()
   }, [initialItem, items, onInitialItemApplied])
 
-  const placeholderWords = useMemo(() => items.slice(0, 12).map((i) => i.name), [items])
-
-  const { placeholderAnimated: itemsSearchPlaceholder } = useTypewriterPlaceholder(
-    placeholderWords.length > 0 ? placeholderWords : ITEMS_GUIDE_PLACEHOLDER_WORDS,
-    query.length > 0,
-  )
+  const placeholderWords = useMemo(() => {
+    const list = items.slice(0, 12).map((i) => i.name)
+    return list.length > 0 ? list : ITEMS_GUIDE_PLACEHOLDER_WORDS
+  }, [items])
 
   const filtered = useMemo(() => {
     let list = query
@@ -133,7 +130,8 @@ export function ItemsGuide({
         <SearchInputWithSuggestions
           value={query}
           onChange={setQuery}
-          placeholder={itemsSearchPlaceholder || 'Search items…'}
+          placeholder="Search items…"
+          animatedPlaceholderWords={placeholderWords}
           kinds={['item']}
           wrapperClassName="w-full mb-6"
           listZIndex={80}

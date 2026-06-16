@@ -15,6 +15,10 @@ export function useTypewriterPlaceholder(words: string[], pause = false) {
     let timeout: ReturnType<typeof setTimeout>
 
     const type = () => {
+      if (words.length === 0) {
+        setTypingText('')
+        return
+      }
       const currentWord = words[wordIndex % words.length]
 
       if (isDeleting) {
@@ -41,7 +45,10 @@ export function useTypewriterPlaceholder(words: string[], pause = false) {
 
     type()
 
-    return () => clearTimeout(timeout)
+    return () => {
+      clearTimeout(timeout)
+      setTypingText('')
+    }
   }, [wordsKey, words.length, pause])
 
   useEffect(() => {
