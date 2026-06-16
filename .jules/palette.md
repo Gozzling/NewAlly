@@ -1,0 +1,3 @@
+## 2026-06-16 - [Accessibility & Search Labeling]
+**Learning:** For window controls (Minimize, Maximize, Close) and global utility buttons (Discord, Notifications), implementing both 'aria-label' and 'title' attributes with identical descriptive values ensures parity between screen readers and mouse users. Additionally, when multiple search inputs exist (e.g., summoner search vs global search), unique `aria-label` values are critical to provide clear context for assistive technologies.
+**Action:** Always pair 'aria-label' with 'title' for icon-only buttons that don't have custom tooltips, and ensure all inputs have unique, context-specific labels.
