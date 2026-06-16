@@ -3,7 +3,6 @@ import { GameIcon } from '@/components/GameIcon'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
 import { GuideLayout } from '@/components/GuideLayout'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildGodBoonGuideEntries, type GodBoonGuideEntry } from '@/lib/tftStaticMappers'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
@@ -57,15 +56,10 @@ export function GodBoonsGuide({ query, setQuery, godFilter, setGodFilter }: GodB
     return [...keys.entries()].sort((a, b) => a[1].localeCompare(b[1]))
   }, [boons])
 
-  const placeholderWords = useMemo(
-    () => boons.filter((b) => b.isPrimary).map((b) => b.godName),
-    [boons],
-  )
-
-  const { placeholderAnimated } = useTypewriterPlaceholder(
-    placeholderWords.length > 0 ? placeholderWords : ['Ahri', 'Kayle', 'Yasuo'],
-    query.length > 0,
-  )
+  const placeholderWords = useMemo(() => {
+    const list = boons.filter((b) => b.isPrimary).map((b) => b.godName)
+    return list.length > 0 ? list : ['Ahri', 'Kayle', 'Yasuo']
+  }, [boons])
 
   const groups = useMemo(() => {
     let list = groupByGod(boons)
@@ -113,7 +107,8 @@ export function GodBoonsGuide({ query, setQuery, godFilter, setGodFilter }: GodB
           <SearchInputWithSuggestions
             value={query}
             onChange={setQuery}
-            placeholder={placeholderAnimated || 'Search gods & boons…'}
+            placeholder="Search gods & boons…"
+            animatedPlaceholderWords={placeholderWords}
             kinds={['augment']}
             wrapperClassName="w-full mb-6"
             listZIndex={80}

@@ -20,7 +20,6 @@ import { Footer } from '@/components/Footer';
 
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder';
 import { useTFTGameData } from '@/hooks/useTFTData';
 import { ITEM_RECIPES } from '@/data/itemRecipes';
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners';
@@ -163,10 +162,7 @@ function InGamePage() {
 
   const [searchName, setSearchName] = useState('')
   const ingameSummonerExamples = useMemo(() => [...EXAMPLE_SUMMONERS], [])
-  const { placeholderAnimated: ingameSearchPlaceholder } = useTypewriterPlaceholder(
-    ingameSummonerExamples,
-    searchName.length > 0,
-  )
+
   const [region, setRegion] = useState('na1')
   const [loading, setLoading] = useState(false)
   const [gameFound, setGameFound] = useState(true)
@@ -304,7 +300,8 @@ function InGamePage() {
         <SearchInputWithSuggestions
           value={searchName}
           onChange={setSearchName}
-          placeholder={ingameSearchPlaceholder || 'Summoner name…'}
+          placeholder="Summoner name…"
+          animatedPlaceholderWords={ingameSummonerExamples}
           kinds={['summoner']}
           wrapperClassName="flex-1"
           inputStyle={{
@@ -602,11 +599,6 @@ export function DesktopApp() {
     return out
   }, [champions, rosterAugments])
 
-  const { placeholderAnimated: headerPlaceholderAnimated } = useTypewriterPlaceholder(
-    headerTypewriterWords,
-    headerSearch.length > 0,
-  )
-
   const clearMatchHistorySummonerPrefill = useCallback(() => {
     setMatchHistorySummonerPrefill(null)
   }, [])
@@ -792,7 +784,8 @@ export function DesktopApp() {
           <SearchInputWithSuggestions
             value={headerSearch}
             onChange={setHeaderSearch}
-            placeholder={headerPlaceholderAnimated || 'Search items, units, traits…'}
+            placeholder="Search items, units, traits…"
+            animatedPlaceholderWords={headerTypewriterWords}
             kinds="all"
             maxSuggestions={10}
             onSuggestionPick={handleGlobalSearchPick}
@@ -875,7 +868,9 @@ className="w-8 h-8 rounded-lg flex items-center justify-center text-ally-text ho
                   setActivePage(tab.id);
                   setSelectedUnitId(null);
                 }}
-className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
+                aria-label={tab.label}
+                aria-current={activePage === tab.id ? 'page' : undefined}
+                className={`w-10 h-10 rounded-lg flex items-center justify-center cursor-pointer ally-transition-filter focus-visible:ring-2 focus-visible:ring-ally-accent hover:shadow-lg ${
                   activePage === tab.id
                     ? 'bg-ally-elevated text-ally-text'
                     : 'text-ally-muted hover:bg-ally-elevated hover:text-ally-text hover:scale-105'
