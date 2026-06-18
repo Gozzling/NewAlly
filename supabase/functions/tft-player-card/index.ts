@@ -36,9 +36,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const riotId = validateRiotId(gameName, tagLine);
 
-    const account = await riotAccountFetch(region, gameName, tagLine);
+    const account = await riotAccountFetch(region, riotId.gameName, riotId.tagLine);
     const summoner = await riotPlatformFetch<{
       puuid: string; summonerLevel: number; profileIconId: number
     }>(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
