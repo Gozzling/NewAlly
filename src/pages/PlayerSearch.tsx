@@ -110,6 +110,7 @@ export function PlayerSearch() {
         <select
           value={region}
           onChange={(e) => setRegion(e.target.value as RiotRegion)}
+          aria-label="Select region"
           className="bg-ally-card border border-ally-border rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-ally-accent"
         >
           {REGIONS.map((r) => (
