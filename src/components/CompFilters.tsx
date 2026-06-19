@@ -19,8 +19,14 @@ export function CompFilters({
 }) {
   return (
     <>
-      <div style={{ ...guideSectionLabelStyle, marginTop: 0 }}>Search</div>
+      <label
+        htmlFor="comp-search"
+        style={{ ...guideSectionLabelStyle, marginTop: 0, display: 'block' }}
+      >
+        Search
+      </label>
       <input
+        id="comp-search"
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}

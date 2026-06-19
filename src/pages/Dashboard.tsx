@@ -132,6 +132,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           <input
             type="text"
             placeholder="Search comps, units, traits..."
+            aria-label="Search comps, units, and traits"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-ally-card border border-ally-border rounded-lg pl-9 pr-3 py-2 text-body text-white placeholder-ally-muted focus:outline-none focus:border-ally-accent"
