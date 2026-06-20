@@ -1,0 +1,3 @@
+## 2025-05-14 - Nested Interactive Elements in Comp Cards
+**Learning:** Using `role="button"` on a container that also contains specific action buttons (like Pin or Import) creates nested interactive elements. This is an accessibility anti-pattern that confuses screen readers and makes keyboard navigation unpredictable. Semantic `<button>` elements should be used for individual actions, and they should never be nested.
+**Action:** When building complex list items with multiple actions, use a `div` for the layout and separate semantic `<button>` elements for the main toggle and each sub-action. Ensure each has an explicit `aria-label` and `focus-visible` styles.
