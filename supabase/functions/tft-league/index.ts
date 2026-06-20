@@ -4,28 +4,27 @@ import {
   errorResponse,
   validatePuuid,
   validateRegion,
-} from "../_shared/riot.ts";
+} from '../_shared/riot.ts';
 
 // GET /tft/league/v1/entries/by-summoner/{summonerId}
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers':
+          'authorization, x-client-info, apikey, content-type',
       },
     });
   }
 
   try {
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
+    const body = await req.json().catch(() => ({}) as Record<string, unknown>);
 
-    const summonerId = String(body.summonerId ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
-
-    validatePuuid(summonerId);
+    const summonerId = validatePuuid(String(body.summonerId ?? ''));
+    const region = validateRegion(String(body.region ?? 'euw1'));
 
     const data = await riotPlatformFetch(
       region,
