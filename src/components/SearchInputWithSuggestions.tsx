@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react'
 import { X } from 'lucide-react'
+import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import type { SearchSuggestion, SearchSuggestionKind } from '@/utils/searchSuggestions'
 import {
   filterSearchSuggestions,
@@ -19,6 +20,8 @@ import {
 } from '@/utils/searchSuggestions'
 
 export type { SearchSuggestion, SearchSuggestionKind }
+
+const EMPTY_WORDS: string[] = []
 
 export interface SearchInputWithSuggestionsProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder'> {
@@ -36,6 +39,8 @@ export interface SearchInputWithSuggestionsProps
   inputClassName?: string
   inputStyle?: CSSProperties
   listZIndex?: number
+  /** Words for the animated typewriter placeholder. */
+  animatedPlaceholderWords?: string[]
   /** Forwarded to the underlying text input (e.g. Ctrl+K focus). */
   inputRef?: Ref<HTMLInputElement>
   /** When true, show `prependSuggestions` while the query is empty (e.g. recent searches). */
@@ -57,12 +62,17 @@ export function SearchInputWithSuggestions({
   inputClassName = '',
   inputStyle,
   listZIndex = 50,
+  animatedPlaceholderWords,
   inputRef,
   prependWhenEmpty = false,
   ...inputProps
 }: SearchInputWithSuggestionsProps) {
   const componentId = useId()
   const [open, setOpen] = useState(false)
+  const { placeholderAnimated } = useTypewriterPlaceholder(
+    animatedPlaceholderWords || EMPTY_WORDS,
+    !!value || !enableSuggestions,
+  )
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -141,7 +151,7 @@ export function SearchInputWithSuggestions({
         ref={inputRef}
         type="text"
         value={value}
-        placeholder={placeholder}
+        placeholder={placeholderAnimated || placeholder}
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => {
           cancelBlur()
