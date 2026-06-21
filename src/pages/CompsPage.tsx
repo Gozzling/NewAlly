@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { CompCard } from '@/components/CompCard'
+import { CompCardNew as CompCard } from '@/components/CompCardNew'
 import { CompFilters } from '@/components/CompFilters'
 import { GuideLayout } from '@/components/GuideLayout'
 import { SET_17_PATCH } from '@/meta/tftCurrentSet'
