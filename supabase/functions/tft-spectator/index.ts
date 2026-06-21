@@ -39,13 +39,13 @@ Deno.serve(async (req: Request) => {
       region = validateRegion(String(body.region ?? "euw1"));
     }
 
-    validatePuuid(puuid);
+    const pid = validatePuuid(puuid);
 
-    console.log(`[tft-spectator] region=${region} puuid=${puuid.slice(0, 8)}…`);
+    console.log(`[tft-spectator] region=${region} puuid=${pid.slice(0, 8)}…`);
 
     const data = await riotPlatformFetchOrNull<Record<string, unknown>>(
       region,
-      `/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(puuid)}`,
+      `/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(pid)}`,
     );
 
     if (data === null) {
