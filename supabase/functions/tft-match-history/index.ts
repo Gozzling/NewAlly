@@ -103,10 +103,10 @@ Deno.serve(async (req: Request) => {
     const matches: ParsedMatch[] = [];
     for (const matchId of matchIds) {
       try {
-        validateMatchId(matchId);
+        const mid = validateMatchId(matchId);
         const detail = await riotRegionalFetch<MatchDetail>(
           region,
-          `/tft/match/v1/matches/${encodeURIComponent(matchId)}`,
+          `/tft/match/v1/matches/${encodeURIComponent(mid)}`,
         );
 
         const participant =
