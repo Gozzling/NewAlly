@@ -5,86 +5,119 @@ export class RiotError extends Error {
     super(message);
     this.code = code;
     this.status = status;
-    this.name = "RiotError";
+    this.name = 'RiotError';
   }
 }
 
 const VALID_REGIONS = new Set([
-  "br1", "eun1", "euw1", "jp1", "kr", "la1", "la2", "na1", "oc1", "tr1", "ru",
-  "ph2", "sg2", "th2", "tw2", "vn2",
+  'br1',
+  'eun1',
+  'euw1',
+  'jp1',
+  'kr',
+  'la1',
+  'la2',
+  'na1',
+  'oc1',
+  'tr1',
+  'ru',
+  'ph2',
+  'sg2',
+  'th2',
+  'tw2',
+  'vn2',
 ]);
 
-const VALID_CONTINENTS = new Set(["americas", "europe", "asia", "sea"]);
+const VALID_CONTINENTS = new Set(['americas', 'europe', 'asia', 'sea']);
 
 export function validateRegion(region: string): string {
   const r = region.toLowerCase();
   if (VALID_REGIONS.has(r) || VALID_CONTINENTS.has(r)) return r;
-  throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
+  throw new RiotError(`Invalid region: ${region}`, 'BAD_REQUEST', 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
-    throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
+export function validateRiotId(
+  gameName: string,
+  tagLine: string,
+): { gameName: string; tagLine: string } {
+  if (/[\x00-\x1F\x7F]/.test(gameName) || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError('Invalid characters in Riot ID', 'BAD_REQUEST', 400);
   }
-  if (!tagLine || tagLine.length > 5) {
-    throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
+  const g = gameName.trim();
+  const t = tagLine.trim();
+  if (!g || g.length > 16) {
+    throw new RiotError('Invalid gameName length', 'BAD_REQUEST', 400);
   }
+  if (!t || t.length > 5) {
+    throw new RiotError('Invalid tagLine length', 'BAD_REQUEST', 400);
+  }
+  return { gameName: g, tagLine: t };
 }
 
-export function validatePuuid(puuid: string): void {
+export function validatePuuid(puuid: string): string {
+  if (/[\x00-\x1F\x7F]/.test(puuid)) {
+    throw new RiotError('Invalid characters in PUUID', 'BAD_REQUEST', 400);
+  }
+  const p = puuid.trim();
   // Riot PUUID format: base64-encoded string, typically 78 characters
-  if (!puuid || puuid.length < 63 || puuid.length > 100) {
-    throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
+  if (!p || p.length < 63 || p.length > 100) {
+    throw new RiotError('Invalid PUUID length', 'BAD_REQUEST', 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
-    throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(p)) {
+    throw new RiotError('Invalid PUUID format', 'BAD_REQUEST', 400);
   }
+  return p;
 }
 
-export function validateMatchId(matchId: string): void {
-  if (!matchId || matchId.length < 5 || matchId.length > 64) {
-    throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
+export function validateMatchId(matchId: string): string {
+  if (/[\x00-\x1F\x7F]/.test(matchId)) {
+    throw new RiotError('Invalid characters in matchId', 'BAD_REQUEST', 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
-    throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
+  const m = matchId.trim();
+  if (!m || m.length < 5 || m.length > 64) {
+    throw new RiotError('Invalid matchId length', 'BAD_REQUEST', 400);
   }
+  if (!/^[A-Z0-9_]+$/.test(m)) {
+    throw new RiotError('Invalid matchId format', 'BAD_REQUEST', 400);
+  }
+  return m;
 }
 
 function regionToContinent(region: string): string {
   const r = region.toLowerCase();
   switch (r) {
-    case "br1":
-    case "la1":
-    case "la2":
-    case "na1":
-    case "americas":
-      return "americas";
-    case "eun1":
-    case "euw1":
-    case "tr1":
-    case "ru":
-    case "europe":
-      return "europe";
-    case "jp1":
-    case "kr":
-    case "asia":
-      return "asia";
-    case "sea":
-    case "oc1":
-    case "ph2":
-    case "sg2":
-    case "th2":
-    case "tw2":
-    case "vn2":
-      return "sea";
+    case 'br1':
+    case 'la1':
+    case 'la2':
+    case 'na1':
+    case 'americas':
+      return 'americas';
+    case 'eun1':
+    case 'euw1':
+    case 'tr1':
+    case 'ru':
+    case 'europe':
+      return 'europe';
+    case 'jp1':
+    case 'kr':
+    case 'asia':
+      return 'asia';
+    case 'sea':
+    case 'oc1':
+    case 'ph2':
+    case 'sg2':
+    case 'th2':
+    case 'tw2':
+    case 'vn2':
+      return 'sea';
     default:
-      return "europe";
+      return 'europe';
   }
 }
 
 function getApiKey(): string {
-  const key = Deno.env.get("RIOT_API_KEY");
-  if (!key) throw new RiotError("RIOT_API_KEY secret not set", "NO_KEY", 500);
+  const key = Deno.env.get('RIOT_API_KEY');
+  if (!key) throw new RiotError('RIOT_API_KEY secret not set', 'NO_KEY', 500);
   return key;
 }
 
@@ -114,10 +147,17 @@ export async function riotAccountFetch(
   await waitForRateLimit();
   const continent = regionToContinent(region);
   const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
-  const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
-  if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  const res = await fetch(url, { headers: { 'X-Riot-Token': getApiKey() } });
+  if (res.status === 404)
+    throw new RiotError('Player not found', 'NOT_FOUND', 404);
+  if (res.status === 403)
+    throw new RiotError('Invalid API key', 'FORBIDDEN', 403);
+  if (!res.ok)
+    throw new RiotError(
+      `Riot API error ${res.status}`,
+      'API_ERROR',
+      res.status,
+    );
   return res.json();
 }
 
@@ -131,13 +171,21 @@ export async function riotPlatformFetch<T>(
   const url = `https://${region}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
-    headers: { "X-Riot-Token": apiKey },
+    headers: { 'X-Riot-Token': apiKey },
   });
 
-  if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
-  if (res.status === 429) throw new RiotError("Rate limited by Riot", "RATE_LIMIT", 429);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  if (res.status === 404)
+    throw new RiotError('Player not found', 'NOT_FOUND', 404);
+  if (res.status === 429)
+    throw new RiotError('Rate limited by Riot', 'RATE_LIMIT', 429);
+  if (res.status === 403)
+    throw new RiotError('Invalid API key', 'FORBIDDEN', 403);
+  if (!res.ok)
+    throw new RiotError(
+      `Riot API error ${res.status}`,
+      'API_ERROR',
+      res.status,
+    );
 
   return (await res.json()) as T;
 }
@@ -153,20 +201,29 @@ export async function riotPlatformFetchOrNull<T>(
   const url = `https://${region}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
-    headers: { "X-Riot-Token": apiKey },
+    headers: { 'X-Riot-Token': apiKey },
   });
 
   if (res.status === 404) return null;
-  if (res.status === 429) throw new RiotError("Rate limited by Riot", "RATE_LIMIT", 429);
+  if (res.status === 429)
+    throw new RiotError('Rate limited by Riot', 'RATE_LIMIT', 429);
   if (res.status === 403) {
-    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    const hint = (await res.text().catch(() => '')).slice(0, 280);
     if (hint) console.error(`[Riot 403 Hint] ${hint}`);
-    throw new RiotError("Forbidden (403): invalid key or product not allowed", "FORBIDDEN", 403);
+    throw new RiotError(
+      'Forbidden (403): invalid key or product not allowed',
+      'FORBIDDEN',
+      403,
+    );
   }
   if (!res.ok) {
-    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    const hint = (await res.text().catch(() => '')).slice(0, 280);
     if (hint) console.error(`[Riot ${res.status} Hint] ${hint}`);
-    throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+    throw new RiotError(
+      `Riot API error ${res.status}`,
+      'API_ERROR',
+      res.status,
+    );
   }
 
   const text = await res.text();
@@ -174,7 +231,11 @@ export async function riotPlatformFetchOrNull<T>(
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new RiotError("Riot returned non-JSON body for spectator", "API_ERROR", 502);
+    throw new RiotError(
+      'Riot returned non-JSON body for spectator',
+      'API_ERROR',
+      502,
+    );
   }
 }
 
@@ -189,13 +250,21 @@ export async function riotRegionalFetch<T>(
   const url = `https://${continent}.api.riotgames.com${endpoint}`;
 
   const res = await fetch(url, {
-    headers: { "X-Riot-Token": apiKey },
+    headers: { 'X-Riot-Token': apiKey },
   });
 
-  if (res.status === 404) throw new RiotError("Data not found", "NOT_FOUND", 404);
-  if (res.status === 429) throw new RiotError("Rate limited by Riot", "RATE_LIMIT", 429);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  if (res.status === 404)
+    throw new RiotError('Data not found', 'NOT_FOUND', 404);
+  if (res.status === 429)
+    throw new RiotError('Rate limited by Riot', 'RATE_LIMIT', 429);
+  if (res.status === 403)
+    throw new RiotError('Invalid API key', 'FORBIDDEN', 403);
+  if (!res.ok)
+    throw new RiotError(
+      `Riot API error ${res.status}`,
+      'API_ERROR',
+      res.status,
+    );
 
   return (await res.json()) as T;
 }
@@ -204,10 +273,11 @@ export function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers':
+        'authorization, x-client-info, apikey, content-type',
     },
   });
 }
@@ -216,16 +286,19 @@ export function errorResponse(err: unknown): Response {
   if (err instanceof RiotError) {
     const isInternal = err.status >= 500;
     if (isInternal) {
-      console.error("[Riot Internal Error]", err);
+      console.error('[Riot Internal Error]', err);
     }
     return jsonResponse(
       {
-        error: isInternal ? "Internal Riot API Error" : err.message,
+        error: isInternal ? 'Internal Riot API Error' : err.message,
         code: err.code,
       },
       isInternal ? 502 : err.status,
     );
   }
-  console.error("[Unexpected Internal Error]", err);
-  return jsonResponse({ error: "An unexpected error occurred", code: "INTERNAL_ERROR" }, 500);
+  console.error('[Unexpected Internal Error]', err);
+  return jsonResponse(
+    { error: 'An unexpected error occurred', code: 'INTERNAL_ERROR' },
+    500,
+  );
 }
