@@ -5,7 +5,6 @@ import { GuideCard } from '@/components/GuideCard'
 import { GameIcon } from '@/components/GameIcon'
 import { resolveUnitIconUrl } from '@/utils/resolveUnitIcon'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildUnitGuideEntries, type UnitGuideEntry } from '@/lib/tftStaticMappers'
 import { normalizeChampionId } from '@/shared/gameEngine'
@@ -90,11 +89,6 @@ export function UnitGuide({
     onInitialUnitApplied?.()
   }, [initialUnit, units, onInitialUnitApplied])
 
-  const { placeholderAnimated: unitsSearchPlaceholder } = useTypewriterPlaceholder(
-    UNIT_GUIDE_PLACEHOLDER_WORDS,
-    query.length > 0,
-  )
-
   const filtered = useMemo(() => {
     let list = query
       ? units.filter(
@@ -135,7 +129,8 @@ export function UnitGuide({
           <SearchInputWithSuggestions
             value={query}
             onChange={setQuery}
-            placeholder={unitsSearchPlaceholder || 'Search units…'}
+            placeholder="Search units…"
+            animatedPlaceholderWords={UNIT_GUIDE_PLACEHOLDER_WORDS}
             kinds={['unit']}
             wrapperClassName="w-full mb-6"
             listZIndex={80}

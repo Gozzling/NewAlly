@@ -26,7 +26,6 @@ import type { CanonicalItemSlot, CanonicalUnitSlot, EnrichedMatch } from '@ally/
 import { isRankedTftQueue } from '@/domain/normalize/riotLpChange'
 import { MatchRecordValidation } from '@/components/MatchRecordValidation'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { EXAMPLE_SUMMONERS } from '@/data/exampleSummoners'
 
 const REGIONS: { label: string; value: RiotRegion }[] = [
@@ -1138,10 +1137,6 @@ export function MatchHistory({
       setInternalExpandedMatchId(next)
     }
   }, [expandedMatchId, onExpandedMatchIdChange])
-  const { placeholderAnimated: mhSearchPlaceholder } = useTypewriterPlaceholder(
-    summonerExamples,
-    searchQuery.length > 0,
-  )
 
   useEffect(() => {
     if (!expandedMatchId || !expandedRowRef.current) return
@@ -1458,7 +1453,8 @@ export function MatchHistory({
           <SearchInputWithSuggestions
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder={mhSearchPlaceholder || 'Summoner name…'}
+            placeholder="Summoner name…"
+            animatedPlaceholderWords={summonerExamples}
             kinds={['summoner']}
             wrapperClassName="relative flex-1"
             listZIndex={300}

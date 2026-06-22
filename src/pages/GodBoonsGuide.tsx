@@ -3,7 +3,6 @@ import { GameIcon } from '@/components/GameIcon'
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions'
 import { TFTStaticDataBanner } from '@/components/TFTStaticDataBanner'
 import { GuideLayout } from '@/components/GuideLayout'
-import { useTypewriterPlaceholder } from '@/hooks/useTypewriterPlaceholder'
 import { useTFTData } from '@/hooks/useTFTData'
 import { buildGodBoonGuideEntries, type GodBoonGuideEntry } from '@/lib/tftStaticMappers'
 import { augmentIconUrl } from '@/utils/augmentDisplay'
@@ -62,11 +61,6 @@ export function GodBoonsGuide({ query, setQuery, godFilter, setGodFilter }: GodB
     [boons],
   )
 
-  const { placeholderAnimated } = useTypewriterPlaceholder(
-    placeholderWords.length > 0 ? placeholderWords : ['Ahri', 'Kayle', 'Yasuo'],
-    query.length > 0,
-  )
-
   const groups = useMemo(() => {
     let list = groupByGod(boons)
     if (godFilter !== 'all') {
@@ -113,7 +107,8 @@ export function GodBoonsGuide({ query, setQuery, godFilter, setGodFilter }: GodB
           <SearchInputWithSuggestions
             value={query}
             onChange={setQuery}
-            placeholder={placeholderAnimated || 'Search gods & boons…'}
+            placeholder="Search gods & boons…"
+            animatedPlaceholderWords={placeholderWords.length > 0 ? placeholderWords : ['Ahri', 'Kayle', 'Yasuo']}
             kinds={['augment']}
             wrapperClassName="w-full mb-6"
             listZIndex={80}
