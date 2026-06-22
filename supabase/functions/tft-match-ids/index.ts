@@ -4,29 +4,30 @@ import {
   errorResponse,
   validatePuuid,
   validateRegion,
-} from "../_shared/riot.ts";
+} from '../_shared/riot.ts';
 
 // GET /tft/match/v1/matches/by-puuid/{puuid}/ids
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers':
+          'authorization, x-client-info, apikey, content-type',
       },
     });
   }
 
   try {
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const puuid = String(body.puuid ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const body = await req.json().catch(() => ({}) as Record<string, unknown>);
+    const rawPuuid = String(body.puuid ?? '').trim();
+    const region = validateRegion(String(body.region ?? 'euw1'));
     const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
     const offset = Math.max(Number(body.offset ?? 0), 0);
 
-    validatePuuid(puuid);
+    const puuid = validatePuuid(rawPuuid);
 
     const data = await riotRegionalFetch<string[]>(
       region,

@@ -5,7 +5,7 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
-} from "../_shared/riot.ts";
+} from '../_shared/riot.ts';
 
 interface Summoner {
   puuid: string;
@@ -55,37 +55,42 @@ interface ParsedMatch {
   gameLength: number;
 }
 
-function normalizeCompName(traits: Participant["traits"]): string {
+function normalizeCompName(traits: Participant['traits']): string {
   const active = traits
     .filter((t) => t.style > 0)
     .sort((a, b) => b.num_units - a.num_units)
     .slice(0, 3)
-    .map((t) => t.name.replace(/Set\d+_/, "").replace(/TFTTrait_/, ""));
-  return active.join(" / ") || "Unknown";
+    .map((t) => t.name.replace(/Set\d+_/, '').replace(/TFTTrait_/, ''));
+  return active.join(' / ') || 'Unknown';
 }
 
 // Fetch + parse 20 matches for a summoner
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers':
+          'authorization, x-client-info, apikey, content-type',
       },
     });
   }
 
   try {
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const name = String(body.name ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const body = await req.json().catch(() => ({}) as Record<string, unknown>);
+    const rawName = String(body.name ?? '').trim();
+    const region = validateRegion(String(body.region ?? 'euw1'));
     const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
 
-    if (!name || name.length > 16) {
-      return jsonResponse({ error: "Invalid 'name'", code: "BAD_REQUEST" }, 400);
+    if (!rawName || rawName.length > 16 || /[\x00-\x1F\x7F]/.test(rawName)) {
+      return jsonResponse(
+        { error: "Invalid 'name'", code: 'BAD_REQUEST' },
+        400,
+      );
     }
+    const name = rawName;
 
     // 1. Resolve summoner
     const summoner = await riotPlatformFetch<Summoner>(
@@ -130,7 +135,7 @@ Deno.serve(async (req: Request) => {
             })) ?? [],
           traits:
             participant?.traits.map((t) => ({
-              name: t.name.replace(/Set\d+_/, "").replace(/TFTTrait_/, ""),
+              name: t.name.replace(/Set\d+_/, '').replace(/TFTTrait_/, ''),
               numUnits: t.num_units,
             })) ?? [],
           compName: normalizeCompName(participant?.traits ?? []),

@@ -4,27 +4,28 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
-} from "../_shared/riot.ts";
+} from '../_shared/riot.ts';
 
 // GET /tft/match/v1/matches/{matchId}
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers':
+          'authorization, x-client-info, apikey, content-type',
       },
     });
   }
 
   try {
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const matchId = String(body.matchId ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const body = await req.json().catch(() => ({}) as Record<string, unknown>);
+    const rawMatchId = String(body.matchId ?? '').trim();
+    const region = validateRegion(String(body.region ?? 'euw1'));
 
-    validateMatchId(matchId);
+    const matchId = validateMatchId(rawMatchId);
 
     const data = await riotRegionalFetch(
       region,
