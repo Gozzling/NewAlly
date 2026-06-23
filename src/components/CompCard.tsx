@@ -40,7 +40,9 @@ export const CompCard = memo(function CompCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          aria-expanded={expanded}
+          aria-label={`${expanded ? 'Collapse' : 'Expand'} ${comp.compName}`}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:bg-ally-hover rounded-md transition-colors"
         >
           <span style={guideTierPillStyle(tier)}>{tier}</span>
           <div className="min-w-0 flex-1">
@@ -72,7 +74,7 @@ export const CompCard = memo(function CompCard({
             </div>
           </div>
 
-          <div className="hidden shrink-0 gap-3 sm:flex">
+          <div className="hidden shrink-0 gap-3 sm:flex mr-2">
             {(
               [
                 { label: 'Win', value: `${comp.winRate}%`, highlight: true },
@@ -103,12 +105,12 @@ export const CompCard = memo(function CompCard({
         </button>
 
         <div
-          className="flex shrink-0 flex-col gap-0.5 pl-2"
+          className="flex shrink-0 flex-col gap-1 pl-3 py-1"
           style={{ borderLeft: '1px solid var(--color-ally-border)' }}
         >
 {(
               [
-                { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: 'Pin' },
+                { icon: isPinned ? PinOff : Pin, onClick: () => onPinToggle?.(comp.compName), label: isPinned ? 'Unpin' : 'Pin' },
                 { icon: FilePlus, onClick: () => onImport?.(comp), label: 'Import' },
                 { icon: Monitor, onClick: () => onOverlayToggle?.(comp), label: 'Overlay' },
               ] as const
@@ -118,8 +120,9 @@ export const CompCard = memo(function CompCard({
                 onClick={onClick}
                 aria-label={label}
                 variant="secondary"
+                className="!p-1.5 !min-h-0"
               >
-                <Icon className="size-4" />
+                <Icon className="size-3.5" />
               </Button>
             ))}
         </div>

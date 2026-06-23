@@ -1,0 +1,3 @@
+## 2026-06-23 - [Nested Interactive Elements and Semantic Buttons]
+**Learning:** Using `div role="button"` nested within other interactive elements is a severe accessibility anti-pattern that breaks keyboard navigation and screen reader behavior. Semantic `<button>` elements should be used for all interactive controls, and they must be siblings rather than nested to ensure a flat, predictable accessibility tree.
+**Action:** Always refactor nested interactive elements into semantic sibling buttons. Ensure proper use of `aria-expanded` for toggles and descriptive `aria-label` for icon-only buttons.
