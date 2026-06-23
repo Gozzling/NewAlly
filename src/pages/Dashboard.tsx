@@ -66,27 +66,32 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     setLoading(false)
   }, [])
 
-  const filtered = useMemo(() => {
-    let list = comps
-    if (activeTier !== 'all') {
-      list = list.filter((c) => c.tier === activeTier)
-    }
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(
-        (c) =>
-          c.compName.toLowerCase().includes(q) ||
-          c.requiredUnits.some((u) => u.toLowerCase().includes(q)),
-      )
-    }
-    return list
-   }, [comps, activeTier, search]);
-
   const sortedFiltered = useMemo(() => {
-    const pinned = filtered.filter(c => pinnedCompNames.has(c.compName));
-    const others = filtered.filter(c => !pinnedCompNames.has(c.compName));
-    return [...pinned, ...others];
-  }, [filtered, pinnedCompNames]);
+    const pinned: EnrichedMetaComp[] = []
+    const others: EnrichedMetaComp[] = []
+    const searchQuery = search.trim().toLowerCase()
+
+    for (const comp of comps) {
+      // 1. Filter by Tier
+      if (activeTier !== 'all' && comp.tier !== activeTier) continue
+
+      // 2. Filter by Search
+      if (searchQuery) {
+        const matchesName = comp.compName.toLowerCase().includes(searchQuery)
+        const matchesUnit = comp.requiredUnits.some((u) => u.toLowerCase().includes(searchQuery))
+        if (!matchesName && !matchesUnit) continue
+      }
+
+      // 3. Partition by Pinned
+      if (pinnedCompNames.has(comp.compName)) {
+        pinned.push(comp)
+      } else {
+        others.push(comp)
+      }
+    }
+
+    return [...pinned, ...others]
+  }, [comps, activeTier, search, pinnedCompNames])
 
   const avgWinRate = useMemo(() => {
     if (comps.length === 0) return 0
@@ -171,7 +176,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-caption uppercase tracking-widest text-ally-muted">
           <TrendingUp className="w-3.5 h-3.5" />
-          {filtered.length} comps shown
+          {sortedFiltered.length} comps shown
         </div>
           {sortedFiltered.map((comp) => (
             <CompCard
@@ -183,7 +188,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               onOverlayToggle={handleOverlayToggle}
             />
           ))}
-        {filtered.length === 0 && (
+        {sortedFiltered.length === 0 && (
           <div className="text-center py-12 text-ally-muted text-body">No comps match your search.</div>
         )}
       </div>
