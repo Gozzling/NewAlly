@@ -21,22 +21,22 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
+    let rawGameName = String(body.gameName ?? "").trim();
+    let rawTagLine = String(body.tagLine ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
 
-    if (!gameName && body.name) {
+    if (!rawGameName && body.name) {
       const combined = String(body.name).trim();
-      const hashIdx  = combined.lastIndexOf('#');
+      const hashIdx = combined.lastIndexOf("#");
       if (hashIdx === -1) {
-        gameName = combined;
+        rawGameName = combined;
       } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
+        rawGameName = combined.slice(0, hashIdx);
+        rawTagLine = combined.slice(hashIdx + 1);
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const { gameName, tagLine } = validateRiotId(rawGameName, rawTagLine);
 
     const account = await riotAccountFetch(region, gameName, tagLine);
     const summoner = await riotPlatformFetch<{
