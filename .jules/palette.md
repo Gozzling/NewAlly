@@ -1,0 +1,3 @@
+## 2026-06-25 - [Accessibility Parity for Global Shell Controls]
+**Learning:** Icon-only utility buttons (Discord, Notifications, Window Controls) require both 'aria-label' and 'title' for parity between screen readers and mouse users, while sidebar navigation should avoid 'title' if custom tooltips are already implemented to prevent double tooltips. Decorative SVGs inside these buttons must be explicitly hidden with 'aria-hidden="true"' to avoid redundant announcements.
+**Action:** Always implement a 'title' + 'aria-label' combo for standalone utility buttons, and use React.cloneElement to safely inject 'aria-hidden' into icon elements passed via configuration arrays.
