@@ -21,26 +21,24 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
 
+    let { gameName, tagLine } = body;
     // Support combined "GameName#TagLine" in 'name' field
     if (!gameName && body.name) {
-      const combined = String(body.name).trim();
-      const hashIdx  = combined.lastIndexOf('#');
-      if (hashIdx === -1) {
-        gameName = combined;
-      } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
-      }
+      const parsed = parseRiotId(body.name);
+      gameName = parsed.gameName;
+      tagLine = parsed.tagLine;
     }
 
-    validateRiotId(gameName, tagLine);
+    const validatedAccount = validateRiotId(gameName, tagLine);
 
     // Step 1: resolve GameName#TagLine → PUUID via Riot Account API
-    const account   = await riotAccountFetch(region, gameName, tagLine);
+    const account = await riotAccountFetch(
+      region,
+      validatedAccount.gameName,
+      validatedAccount.tagLine,
+    );
     // Step 2: get summoner record by PUUID
     const summoner  = await riotPlatformFetch(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
 

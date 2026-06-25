@@ -21,24 +21,22 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
 
+    let { gameName, tagLine } = body;
     if (!gameName && body.name) {
-      const combined = String(body.name).trim();
-      const hashIdx  = combined.lastIndexOf('#');
-      if (hashIdx === -1) {
-        gameName = combined;
-      } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
-      }
+      const parsed = parseRiotId(body.name);
+      gameName = parsed.gameName;
+      tagLine = parsed.tagLine;
     }
 
-    validateRiotId(gameName, tagLine);
+    const validatedAccount = validateRiotId(gameName, tagLine);
 
-    const account = await riotAccountFetch(region, gameName, tagLine);
+    const account = await riotAccountFetch(
+      region,
+      validatedAccount.gameName,
+      validatedAccount.tagLine,
+    );
     const summoner = await riotPlatformFetch<{
       puuid: string; summonerLevel: number; profileIconId: number
     }>(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
