@@ -56,80 +56,80 @@ export const CompCardNew = memo(function CompCardNew({ comp, isPinned, onPinTogg
    }`
 }>
 
-        <div role="button" tabIndex={0}
+      <div className="flex items-center hover:bg-ally-hover transition-colors">
+        <button
+          type="button"
           onClick={() => setExpanded(!expanded)}
-          className="w-full flex items-center p-3 text-left hover:bg-ally-hover transition-colors cursor-pointer"
+          aria-expanded={expanded}
+          aria-label={`${expanded ? 'Collapse' : 'Expand'} ${comp.compName} details`}
+          className="flex flex-1 items-center p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/50"
         >
-        <span className={
-  `px-2 py-0.5 rounded text-xs font-bold ${
-    {
-      S: 'bg-ally-accent/30 text-ally-text border border-ally-accent',
-      A: 'bg-ally-accent/20 text-ally-text border border-ally-accent',
-      B: 'bg-ally-accent/15 text-ally-text border border-ally-accent',
-      C: 'bg-ally-accent/10 text-ally-text border border-ally-accent',
-      D: 'bg-ally-accent/5 text-ally-text border border-ally-accent',
-    }[tier] || 'bg-ally-bg text-ally-muted border border-ally-border'
-  }`
-}>
-          {tier}
-        </span>
-        <div className="ml-3 flex-1 min-w-0">
-          <div className="text-sm font-semibold text-white truncate">{comp.compName}</div>
-          <div className="flex flex-wrap gap-2 mt-1">
-            {comp.requiredUnits.map((u) => (
-              <div key={u} className="w-8 h-8 rounded-full bg-ally-bg border border-ally-border flex items-center justify-center text-xs text-ally-text">
-                {u}
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2 mt-2 text-xs text-ally-muted">
-            {comp.winRate !== undefined && (
-              <span>{comp.winRate}% WR</span>
-            )}
-            {comp.top4Rate !== undefined && (
-              <span>{comp.top4Rate}% Top‑4</span>
-            )}
-            {comp.pickRate !== undefined && (
-              <span>{comp.pickRate}% Pick</span>
-            )}
-            {comp.avgPlace !== undefined && (
-              <span>Avg Place {comp.avgPlace}</span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div role="button" tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPinToggle?.(comp.compName);
-            }}
+          <span className={
+            `px-2 py-0.5 rounded text-xs font-bold ${
+              {
+                S: 'bg-ally-accent/30 text-ally-text border border-ally-accent',
+                A: 'bg-ally-accent/20 text-ally-text border border-ally-accent',
+                B: 'bg-ally-accent/15 text-ally-text border border-ally-accent',
+                C: 'bg-ally-accent/10 text-ally-text border border-ally-accent',
+                D: 'bg-ally-accent/5 text-ally-text border border-ally-accent',
+              }[tier] || 'bg-ally-bg text-ally-muted border border-ally-border'
+            }`
+          }>
+            {tier}
+          </span>
+          <span className="ml-3 flex-1 min-w-0 block">
+            <span className="text-sm font-semibold text-white truncate block">{comp.compName}</span>
+            <span className="flex flex-wrap gap-2 mt-1">
+              {comp.requiredUnits.map((u) => (
+                <span key={u} className="w-8 h-8 rounded-full bg-ally-bg border border-ally-border flex items-center justify-center text-xs text-ally-text">
+                  {u}
+                </span>
+              ))}
+            </span>
+            <span className="flex flex-wrap gap-2 mt-2 text-xs text-ally-muted">
+              {comp.winRate !== undefined && (
+                <span>{comp.winRate}% WR</span>
+              )}
+              {comp.top4Rate !== undefined && (
+                <span>{comp.top4Rate}% Top‑4</span>
+              )}
+              {comp.pickRate !== undefined && (
+                <span>{comp.pickRate}% Pick</span>
+              )}
+              {comp.avgPlace !== undefined && (
+                <span>Avg Place {comp.avgPlace}</span>
+              )}
+            </span>
+          </span>
+          <span className="text-ally-muted ml-2">{expanded ? '−' : '+'}</span>
+        </button>
+
+        <div className="flex items-center gap-2 flex-shrink-0 px-3">
+          <button
+            type="button"
+            onClick={() => onPinToggle?.(comp.compName)}
             aria-label={isPinned ? "Unpin comp" : "Pin comp"}
-            className="text-ally-accent hover:text-ally-accent"
+            className="text-ally-accent hover:opacity-80 transition-opacity p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/50 rounded"
           >
             {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
-          </div>
-          <div role="button" tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onImport?.(comp);
-            }}
+          </button>
+          <button
+            type="button"
+            onClick={() => onImport?.(comp)}
             aria-label="Import to team builder"
-            className="text-ally-accent hover:text-ally-accent"
+            className="text-ally-accent hover:opacity-80 transition-opacity p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/50 rounded"
           >
             <FilePlus className="w-4 h-4" />
-          </div>
-          <div role="button" tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOverlayToggle?.(comp);
-            }}
+          </button>
+          <button
+            type="button"
+            onClick={() => onOverlayToggle?.(comp)}
             aria-label="Display on overlay"
-            className="text-ally-accent hover:text-ally-accent"
+            className="text-ally-accent hover:opacity-80 transition-opacity p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent/50 rounded"
           >
             <Monitor className="w-4 h-4" />
-          </div>
+          </button>
         </div>
-        <span className="text-ally-muted">{expanded ? '−' : '+'}</span>
       </div>
       {expanded && (
         <div className="px-4 pb-4 pt-2 border-t border-ally-border">

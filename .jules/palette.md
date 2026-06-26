@@ -1,0 +1,3 @@
+## 2025-06-12 - Resolving Nested Interactivity
+**Learning:** Nested interactive elements (e.g., buttons inside other buttons or clickable divs) are a severe accessibility anti-pattern. Complex components like CompCardNew must use separate semantic <button> elements for the main expansion toggle and specific child actions (Pin, Import, Overlay) to ensure valid DOM structure and predictable screen reader/keyboard behavior.
+**Action:** When refactoring interactive components, ensure that child actions are moved outside the primary toggle button's scope in the DOM, even if they remain visually grouped. Use span instead of div within buttons to maintain HTML5 semantic validity.
