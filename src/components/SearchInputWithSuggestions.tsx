@@ -198,6 +198,7 @@ export function SearchInputWithSuggestions({
           }}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-ally-muted hover:text-ally-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ally-accent rounded-sm"
           aria-label="Clear search"
+          title="Clear search"
         >
           <X size={14} strokeWidth={2.5} />
         </button>
