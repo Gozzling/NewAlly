@@ -323,6 +323,7 @@ export function InGamePage() {
         <SearchInputWithSuggestions
           value={searchInput}
           onChange={setSearchInput}
+          aria-label="Search summoner"
           placeholder={ingameSearchPlaceholder || 'Summoner name…'}
           kinds={['summoner']}
           wrapperClassName="flex-1"
@@ -337,6 +338,7 @@ export function InGamePage() {
         <select
           value={selectedRegion}
           onChange={(e) => onRegionChange(e.target.value)}
+          aria-label="Select region"
           className="bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
         >
           <option value="na1">NA</option>
