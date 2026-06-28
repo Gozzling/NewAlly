@@ -22,32 +22,59 @@ export function validateRegion(region: string): string {
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateSummonerName(name: string): string {
+  if (/[\x00-\x1F\x7F]/.test(name)) {
+    throw new RiotError("Invalid characters in summoner name", "BAD_REQUEST", 400);
+  }
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 16) {
+    throw new RiotError("Invalid summoner name length", "BAD_REQUEST", 400);
+  }
+  return trimmed;
+}
+
+export function validateRiotId(gameName: string, tagLine: string): { gameName: string; tagLine: string } {
+  if (/[\x00-\x1F\x7F]/.test(gameName) || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid characters in Riot ID", "BAD_REQUEST", 400);
+  }
+  const g = gameName.trim();
+  const t = tagLine.trim();
+  if (!g || g.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!t || t.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: g, tagLine: t };
 }
 
-export function validatePuuid(puuid: string): void {
+export function validatePuuid(puuid: string): string {
+  if (/[\x00-\x1F\x7F]/.test(puuid)) {
+    throw new RiotError("Invalid characters in PUUID", "BAD_REQUEST", 400);
+  }
+  const p = puuid.trim();
   // Riot PUUID format: base64-encoded string, typically 78 characters
-  if (!puuid || puuid.length < 63 || puuid.length > 100) {
+  if (!p || p.length < 63 || p.length > 100) {
     throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(p)) {
     throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
   }
+  return p;
 }
 
-export function validateMatchId(matchId: string): void {
-  if (!matchId || matchId.length < 5 || matchId.length > 64) {
+export function validateMatchId(matchId: string): string {
+  if (/[\x00-\x1F\x7F]/.test(matchId)) {
+    throw new RiotError("Invalid characters in matchId", "BAD_REQUEST", 400);
+  }
+  const m = matchId.trim();
+  if (!m || m.length < 5 || m.length > 64) {
     throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
+  if (!/^[A-Z0-9_]+$/.test(m)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+  return m;
 }
 
 function regionToContinent(region: string): string {
@@ -110,10 +137,10 @@ export async function riotAccountFetch(
   tagLine: string,
 ): Promise<{ puuid: string; gameName: string; tagLine: string }> {
   validateRegion(region);
-  validateRiotId(gameName, tagLine);
+  const sanitized = validateRiotId(gameName, tagLine);
   await waitForRateLimit();
   const continent = regionToContinent(region);
-  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(sanitized.gameName)}/${encodeURIComponent(sanitized.tagLine)}`;
   const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
