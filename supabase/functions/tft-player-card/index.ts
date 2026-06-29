@@ -3,7 +3,7 @@ import {
   riotAccountFetch,
   jsonResponse,
   errorResponse,
-  validateRiotId,
+  parseRiotId,
   validateRegion,
 } from "../_shared/riot.ts";
 
@@ -21,22 +21,13 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
 
-    if (!gameName && body.name) {
-      const combined = String(body.name).trim();
-      const hashIdx  = combined.lastIndexOf('#');
-      if (hashIdx === -1) {
-        gameName = combined;
-      } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
-      }
-    }
-
-    validateRiotId(gameName, tagLine);
+    const { gameName, tagLine } = parseRiotId(
+      body.name ? String(body.name) : undefined,
+      body.gameName ? String(body.gameName) : undefined,
+      body.tagLine ? String(body.tagLine) : undefined,
+    );
 
     const account = await riotAccountFetch(region, gameName, tagLine);
     const summoner = await riotPlatformFetch<{
