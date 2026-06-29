@@ -7,3 +7,8 @@
 **Vulnerability:** Missing validation for Match IDs in proxy functions. Malformed match IDs could potentially be used for path traversal or internal API probing if passed unsanitized to the Riot API regional endpoints.
 **Learning:** Shared validation logic should be as granular as possible. Centralizing `validateMatchId` alongside `validatePuuid` and `validateRegion` ensures consistent safety across all match-related edge functions.
 **Prevention:** Always validate all parameters influencing downstream API requests, even if they are intermediary results (like match IDs returned from another API call), to maintain defense-in-depth.
+
+## 2026-06-13 - [Centralized Security Validation & Sanitization]
+**Vulnerability:** Inconsistent input validation across multiple edge functions could lead to injection risks or bypasses if new endpoints are added without mirroring existing checks.
+**Learning:** Returning sanitized (trimmed/normalized) values from validation functions creates a "pit of success" where developers are naturally led to use the validated version of the variable. Centralizing combined identifier parsing (like Name#Tag) ensures that complex logic is audited and secured in one place.
+**Prevention:** Always centralize validation for external API parameters, enforce control character filtering (`/[\x00-\x1F\x7F]/`) to prevent obfuscation, and ensure validation functions return sanitized values to be consumed by the business logic.
