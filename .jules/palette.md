@@ -1,0 +1,3 @@
+## 2025-05-15 - [Top-bar Accessibility and Tooltips]
+**Learning:** For window controls (Minimize, Maximize, Close) and global utility buttons (Discord, Notifications) in the Desktop app, implementing both 'aria-label' and 'title' attributes with identical descriptive values ensures parity between screen reader users and mouse users, as these icon-only buttons lacked native tooltips.
+**Action:** Always pair 'aria-label' and 'title' for icon-only utility buttons unless a custom visual tooltip is already present to avoid 'double tooltips'. Ensure SVGs within these buttons are 'aria-hidden="true"'.
