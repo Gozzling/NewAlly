@@ -16,38 +16,62 @@ const VALID_REGIONS = new Set([
 
 const VALID_CONTINENTS = new Set(["americas", "europe", "asia", "sea"]);
 
+/** Validates and sanitizes input by checking for control characters and trimming. */
+export function sanitizeInput(val: string): string {
+  if (/[\x00-\x1F\x7F]/.test(val)) {
+    throw new RiotError("Input contains invalid characters", "BAD_REQUEST", 400);
+  }
+  return val.trim();
+}
+
 export function validateRegion(region: string): string {
-  const r = region.toLowerCase();
+  const r = sanitizeInput(region).toLowerCase();
   if (VALID_REGIONS.has(r) || VALID_CONTINENTS.has(r)) return r;
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateRiotId(gameName: string, tagLine: string): { gameName: string; tagLine: string } {
+  const g = sanitizeInput(gameName);
+  const t = sanitizeInput(tagLine);
+
+  if (!g || g.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!t || t.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: g, tagLine: t };
 }
 
-export function validatePuuid(puuid: string): void {
+export function validateSummonerName(name: string): string {
+  const n = sanitizeInput(name);
+  if (!n || n.length > 16) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
+  }
+  return n;
+}
+
+export function validatePuuid(puuid: string): string {
+  const p = sanitizeInput(puuid);
   // Riot PUUID format: base64-encoded string, typically 78 characters
-  if (!puuid || puuid.length < 63 || puuid.length > 100) {
+  if (!p || p.length < 63 || p.length > 100) {
     throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(p)) {
     throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
   }
+  return p;
 }
 
-export function validateMatchId(matchId: string): void {
-  if (!matchId || matchId.length < 5 || matchId.length > 64) {
+export function validateMatchId(matchId: string): string {
+  const m = sanitizeInput(matchId);
+  if (!m || m.length < 5 || m.length > 64) {
     throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
+  if (!/^[A-Z0-9_]+$/.test(m)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+  return m;
 }
 
 function regionToContinent(region: string): string {
