@@ -78,31 +78,59 @@ export function CompsPage({ onNavigate }: CompsPageProps) {
     [setActiveGuideComp, toggleGuideMode],
   )
 
+  /**
+   * Performance Optimization: Single-pass O(N) loop for filtering and partitioning meta comps.
+   * Consolidates tier filtering, search, and pin sorting into one traversal.
+   */
   const filtered = useMemo(() => {
-    let list: EnrichedMetaComp[] = ENRICHED_META_COMPS
-    if (tierFilter !== 'All') {
-      list = list.filter((c) => c.tier === tierFilter)
+    const pinned: EnrichedMetaComp[] = [];
+    const rest: EnrichedMetaComp[] = [];
+    const q = search.trim().toLowerCase();
+
+    for (const comp of ENRICHED_META_COMPS) {
+      // 1. Tier Filter
+      if (tierFilter !== 'All' && comp.tier !== tierFilter) continue;
+
+      // 2. Search Filter
+      if (q) {
+        const matchesName = comp.compName.toLowerCase().includes(q);
+        const matchesUnits = comp.requiredUnits.some((u) => u.toLowerCase().includes(q));
+        const matchesCarries = comp.carries.some((carry) => carry.name.toLowerCase().includes(q));
+        if (!matchesName && !matchesUnits && !matchesCarries) continue;
+      }
+
+      // 3. Partition by Pin
+      if (pinnedNames.has(comp.compName)) {
+        pinned.push(comp);
+      } else {
+        rest.push(comp);
+      }
     }
-    const q = search.trim().toLowerCase()
-    if (q) {
-      list = list.filter(
-        (c) =>
-          c.compName.toLowerCase().includes(q) ||
-          c.requiredUnits.some((u) => u.toLowerCase().includes(q)) ||
-          c.carries.some((carry) => carry.name.toLowerCase().includes(q)),
-      )
-    }
-    const pinned = list.filter((c) => pinnedNames.has(c.compName))
-    const rest = list.filter((c) => !pinnedNames.has(c.compName))
-    return [...pinned, ...rest]
+
+    return [...pinned, ...rest];
   }, [tierFilter, search, pinnedNames])
 
+  /**
+   * Performance Optimization: Consolidate stats into a single-pass O(N) traversal.
+   */
   const stats = useMemo(() => {
     const all = ENRICHED_META_COMPS
-    const avgWin = Math.round(all.reduce((a, c) => a + c.winRate, 0) / all.length)
-    const sTier = all.filter((c) => c.tier === 'S').length
-    const avgTop4 = Math.round(all.reduce((a, c) => a + c.top4Rate, 0) / all.length)
-    return { total: all.length, avgWin, sTier, avgTop4 }
+    let totalWin = 0;
+    let totalTop4 = 0;
+    let sTier = 0;
+
+    for (const comp of all) {
+      totalWin += comp.winRate;
+      totalTop4 += comp.top4Rate;
+      if (comp.tier === 'S') sTier++;
+    }
+
+    return {
+      total: all.length,
+      avgWin: all.length > 0 ? Math.round(totalWin / all.length) : 0,
+      sTier,
+      avgTop4: all.length > 0 ? Math.round(totalTop4 / all.length) : 0
+    }
   }, [])
 
   const statTiles = [
