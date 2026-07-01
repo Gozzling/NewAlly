@@ -26,26 +26,27 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    let puuid = "";
-    let region = "euw1";
+    let rawPuuid = "";
+    let rawRegion = "euw1";
 
     if (req.method === "GET") {
       const u = new URL(req.url);
-      puuid = String(u.searchParams.get("puuid") ?? "").trim();
-      region = validateRegion(String(u.searchParams.get("region") ?? "euw1"));
+      rawPuuid = String(u.searchParams.get("puuid") ?? "");
+      rawRegion = String(u.searchParams.get("region") ?? "euw1");
     } else {
       const body = await req.json().catch(() => ({} as Record<string, unknown>));
-      puuid = String(body.puuid ?? "").trim();
-      region = validateRegion(String(body.region ?? "euw1"));
+      rawPuuid = String(body.puuid ?? "");
+      rawRegion = String(body.region ?? "euw1");
     }
 
-    validatePuuid(puuid);
+    const sanitizedRegion = validateRegion(rawRegion);
+    const sanitizedPuuid = validatePuuid(rawPuuid);
 
-    console.log(`[tft-spectator] region=${region} puuid=${puuid.slice(0, 8)}…`);
+    console.log(`[tft-spectator] region=${sanitizedRegion} puuid=${sanitizedPuuid.slice(0, 8)}…`);
 
     const data = await riotPlatformFetchOrNull<Record<string, unknown>>(
-      region,
-      `/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(puuid)}`,
+      sanitizedRegion,
+      `/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(sanitizedPuuid)}`,
     );
 
     if (data === null) {
