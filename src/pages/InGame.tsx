@@ -327,6 +327,7 @@ export function InGamePage() {
           kinds={['summoner']}
           wrapperClassName="flex-1"
           inputClassName="w-full bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
+          aria-label="Summoner name"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
@@ -338,6 +339,7 @@ export function InGamePage() {
           value={selectedRegion}
           onChange={(e) => onRegionChange(e.target.value)}
           className="bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
+          aria-label="Select Region"
         >
           <option value="na1">NA</option>
           <option value="euw1">EUW</option>
@@ -349,8 +351,9 @@ export function InGamePage() {
           onClick={() => void handleSearch()}
           disabled={isLoading}
           className="bg-ally-accent hover:bg-ally-accentDark disabled:opacity-50 disabled:cursor-not-allowed border-none rounded-lg px-4 py-2 text-body text-ally-bg font-bold font-display uppercase tracking-wider transition-all"
+          aria-busy={isLoading}
         >
-          Search
+          {isLoading ? <AllySpinner label="Searching..." /> : 'Search'}
         </button>
       </div>
 
