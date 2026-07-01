@@ -21,10 +21,10 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const sanitizedRegion = validateRegion(String(body.region ?? "euw1"));
 
     const data = await riotPlatformFetch(
-      region,
+      sanitizedRegion,
       "/tft/status/v1/platform-data",
     );
 
