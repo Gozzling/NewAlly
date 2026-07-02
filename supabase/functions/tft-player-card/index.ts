@@ -21,27 +21,28 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
+    let gameNameInput = String(body.gameName ?? "");
+    let tagLineInput  = String(body.tagLine  ?? "");
+    const regionInput = String(body.region ?? "euw1");
 
-    if (!gameName && body.name) {
-      const combined = String(body.name).trim();
+    if (!gameNameInput && body.name) {
+      const combined = String(body.name);
       const hashIdx  = combined.lastIndexOf('#');
       if (hashIdx === -1) {
-        gameName = combined;
+        gameNameInput = combined;
       } else {
-        gameName = combined.slice(0, hashIdx);
-        tagLine  = combined.slice(hashIdx + 1);
+        gameNameInput = combined.slice(0, hashIdx);
+        tagLineInput  = combined.slice(hashIdx + 1);
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const { gameName: g, tagLine: t } = validateRiotId(gameNameInput, tagLineInput);
+    const r = validateRegion(regionInput);
 
-    const account = await riotAccountFetch(region, gameName, tagLine);
+    const account = await riotAccountFetch(r, g, t);
     const summoner = await riotPlatformFetch<{
       puuid: string; summonerLevel: number; profileIconId: number
-    }>(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
+    }>(r, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
 
     return jsonResponse({
       name:          `${account.gameName}#${account.tagLine}`,
