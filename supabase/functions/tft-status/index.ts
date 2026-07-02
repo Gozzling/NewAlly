@@ -21,7 +21,8 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const regionInput = String(body.region ?? "euw1");
+    const region = validateRegion(regionInput);
 
     const data = await riotPlatformFetch(
       region,

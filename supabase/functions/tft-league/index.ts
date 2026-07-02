@@ -22,10 +22,11 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    const summonerId = String(body.summonerId ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
+    const summonerIdInput = String(body.summonerId ?? "");
+    const regionInput = String(body.region ?? "euw1");
 
-    validatePuuid(summonerId);
+    const summonerId = validatePuuid(summonerIdInput);
+    const region = validateRegion(regionInput);
 
     const data = await riotPlatformFetch(
       region,

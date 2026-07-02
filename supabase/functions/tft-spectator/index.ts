@@ -26,20 +26,21 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    let puuid = "";
-    let region = "euw1";
+    let puuidInput = "";
+    let regionInput = "euw1";
 
     if (req.method === "GET") {
       const u = new URL(req.url);
-      puuid = String(u.searchParams.get("puuid") ?? "").trim();
-      region = validateRegion(String(u.searchParams.get("region") ?? "euw1"));
+      puuidInput = String(u.searchParams.get("puuid") ?? "");
+      regionInput = String(u.searchParams.get("region") ?? "euw1");
     } else {
       const body = await req.json().catch(() => ({} as Record<string, unknown>));
-      puuid = String(body.puuid ?? "").trim();
-      region = validateRegion(String(body.region ?? "euw1"));
+      puuidInput = String(body.puuid ?? "");
+      regionInput = String(body.region ?? "euw1");
     }
 
-    validatePuuid(puuid);
+    const puuid = validatePuuid(puuidInput);
+    const region = validateRegion(regionInput);
 
     console.log(`[tft-spectator] region=${region} puuid=${puuid.slice(0, 8)}…`);
 
