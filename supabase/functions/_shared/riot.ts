@@ -16,38 +16,61 @@ const VALID_REGIONS = new Set([
 
 const VALID_CONTINENTS = new Set(["americas", "europe", "asia", "sea"]);
 
+function sanitizeInput(val: string): string {
+  if (/[\x00-\x1F\x7F]/.test(val)) {
+    throw new RiotError("Invalid characters in input", "BAD_REQUEST", 400);
+  }
+  return val.trim();
+}
+
 export function validateRegion(region: string): string {
-  const r = region.toLowerCase();
+  const r = sanitizeInput(region).toLowerCase();
   if (VALID_REGIONS.has(r) || VALID_CONTINENTS.has(r)) return r;
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
+export function validateSummonerName(name: string): string {
+  const sanitized = sanitizeInput(name);
+  if (!sanitized || sanitized.length > 16) {
+    throw new RiotError("Invalid summoner name length", "BAD_REQUEST", 400);
+  }
+  return sanitized;
+}
+
+export function validateRiotId(gameName: string, tagLine: string): { gameName: string; tagLine: string } {
+  const sanitizedGameName = sanitizeInput(gameName);
+  const sanitizedTagLine = sanitizeInput(tagLine);
+
+  if (!sanitizedGameName || sanitizedGameName.length > 16) {
     throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
+  if (!sanitizedTagLine || sanitizedTagLine.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  return { gameName: sanitizedGameName, tagLine: sanitizedTagLine };
 }
 
-export function validatePuuid(puuid: string): void {
+export function validatePuuid(puuid: string): string {
+  const sanitized = sanitizeInput(puuid);
   // Riot PUUID format: base64-encoded string, typically 78 characters
-  if (!puuid || puuid.length < 63 || puuid.length > 100) {
+  if (!sanitized || sanitized.length < 63 || sanitized.length > 100) {
     throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
+  if (!/^[A-Za-z0-9+/=_:-]+$/.test(sanitized)) {
     throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
   }
+  return sanitized;
 }
 
-export function validateMatchId(matchId: string): void {
-  if (!matchId || matchId.length < 5 || matchId.length > 64) {
+export function validateMatchId(matchId: string): string {
+  const sanitized = sanitizeInput(matchId);
+  if (!sanitized || sanitized.length < 5 || sanitized.length > 64) {
     throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
+  if (!/^[A-Z0-9_]+$/.test(sanitized)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+  return sanitized;
 }
 
 function regionToContinent(region: string): string {
@@ -83,7 +106,8 @@ function regionToContinent(region: string): string {
 }
 
 function getApiKey(): string {
-  const key = Deno.env.get("RIOT_API_KEY");
+  // @ts-ignore: Deno is available in Supabase environment
+  const key = typeof Deno !== "undefined" ? Deno.env.get("RIOT_API_KEY") : undefined;
   if (!key) throw new RiotError("RIOT_API_KEY secret not set", "NO_KEY", 500);
   return key;
 }
@@ -110,10 +134,10 @@ export async function riotAccountFetch(
   tagLine: string,
 ): Promise<{ puuid: string; gameName: string; tagLine: string }> {
   validateRegion(region);
-  validateRiotId(gameName, tagLine);
+  const { gameName: sanitizedGameName, tagLine: sanitizedTagLine } = validateRiotId(gameName, tagLine);
   await waitForRateLimit();
   const continent = regionToContinent(region);
-  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+  const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(sanitizedGameName)}/${encodeURIComponent(sanitizedTagLine)}`;
   const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
