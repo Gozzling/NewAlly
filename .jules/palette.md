@@ -1,0 +1,3 @@
+## 2026-06-15 - Application Shell Accessibility & Semantics
+**Learning:** Icon-only navigation and utility buttons in a desktop shell (like Discord, Notifications, and Window Controls) are completely opaque to screen readers if they rely solely on hover tooltips or visual icons. Semantic HTML (type="button") and ARIA states (aria-current, aria-expanded) are essential to provide non-visual context for the application's navigation state.
+**Action:** Always verify that every interactive icon in a shell or sidebar includes a descriptive aria-label and reflects its active/expanded state using appropriate ARIA attributes.
