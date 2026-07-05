@@ -31,15 +31,13 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET") {
       const u = new URL(req.url);
-      puuid = String(u.searchParams.get("puuid") ?? "").trim();
       region = validateRegion(String(u.searchParams.get("region") ?? "euw1"));
+      puuid = validatePuuid(String(u.searchParams.get("puuid") ?? ""));
     } else {
       const body = await req.json().catch(() => ({} as Record<string, unknown>));
-      puuid = String(body.puuid ?? "").trim();
       region = validateRegion(String(body.region ?? "euw1"));
+      puuid = validatePuuid(String(body.puuid ?? ""));
     }
-
-    validatePuuid(puuid);
 
     console.log(`[tft-spectator] region=${region} puuid=${puuid.slice(0, 8)}…`);
 
