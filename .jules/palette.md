@@ -1,0 +1,3 @@
+## 2025-05-15 - Accessibility for Monolithic Shells
+**Learning:** Monolithic shell components often harbor numerous icon-only controls that lack descriptive names for screen readers. Retrofitting these with 'aria-label' and 'title' parity (for mouse tooltips) significantly improves usability without visual clutter. For mapped navigation items, React.cloneElement is an effective way to inject aria-hidden="true" into decorative SVGs passed as props.
+**Action:** Always audit top-level navigation and utility bars for icon-only buttons. Use React.isValidElement before React.cloneElement to safely inject accessibility attributes into decorative icons.
