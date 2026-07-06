@@ -21,14 +21,12 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    const matchId = String(body.matchId ?? "").trim();
-    const region = validateRegion(String(body.region ?? "euw1"));
-
-    validateMatchId(matchId);
+    const cleanRegion = validateRegion(String(body.region ?? "euw1"));
+    const cleanMatchId = validateMatchId(String(body.matchId ?? ""));
 
     const data = await riotRegionalFetch(
-      region,
-      `/tft/match/v1/matches/${encodeURIComponent(matchId)}`,
+      cleanRegion,
+      `/tft/match/v1/matches/${encodeURIComponent(cleanMatchId)}`,
     );
 
     return jsonResponse(data);
