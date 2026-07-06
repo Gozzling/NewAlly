@@ -78,31 +78,63 @@ export function CompsPage({ onNavigate }: CompsPageProps) {
     [setActiveGuideComp, toggleGuideMode],
   )
 
+  /**
+   * Consolidate filtering and partitioning into a single O(N) pass.
+   * Performance Impact: Reduces array traversals from 4-5 down to 1.
+   */
   const filtered = useMemo(() => {
-    let list: EnrichedMetaComp[] = ENRICHED_META_COMPS
-    if (tierFilter !== 'All') {
-      list = list.filter((c) => c.tier === tierFilter)
-    }
+    const pinned: EnrichedMetaComp[] = []
+    const others: EnrichedMetaComp[] = []
     const q = search.trim().toLowerCase()
-    if (q) {
-      list = list.filter(
-        (c) =>
-          c.compName.toLowerCase().includes(q) ||
-          c.requiredUnits.some((u) => u.toLowerCase().includes(q)) ||
-          c.carries.some((carry) => carry.name.toLowerCase().includes(q)),
-      )
+
+    for (let i = 0; i < ENRICHED_META_COMPS.length; i++) {
+      const c = ENRICHED_META_COMPS[i]
+
+      // 1. Tier Filter
+      if (tierFilter !== 'All' && c.tier !== tierFilter) continue
+
+      // 2. Search Filter
+      if (q) {
+        const matchesName = c.compName.toLowerCase().includes(q)
+        const matchesUnit = c.requiredUnits.some((u) => u.toLowerCase().includes(q))
+        const matchesCarry = c.carries.some((carry) => carry.name.toLowerCase().includes(q))
+        if (!matchesName && !matchesUnit && !matchesCarry) continue
+      }
+
+      // 3. Partition
+      if (pinnedNames.has(c.compName)) {
+        pinned.push(c)
+      } else {
+        others.push(c)
+      }
     }
-    const pinned = list.filter((c) => pinnedNames.has(c.compName))
-    const rest = list.filter((c) => !pinnedNames.has(c.compName))
-    return [...pinned, ...rest]
+    return [...pinned, ...others]
   }, [tierFilter, search, pinnedNames])
 
+  /**
+   * Consolidate stats calculation into a single O(N) pass.
+   */
   const stats = useMemo(() => {
     const all = ENRICHED_META_COMPS
-    const avgWin = Math.round(all.reduce((a, c) => a + c.winRate, 0) / all.length)
-    const sTier = all.filter((c) => c.tier === 'S').length
-    const avgTop4 = Math.round(all.reduce((a, c) => a + c.top4Rate, 0) / all.length)
-    return { total: all.length, avgWin, sTier, avgTop4 }
+    if (all.length === 0) return { total: 0, avgWin: 0, sTier: 0, avgTop4: 0 }
+
+    let totalWin = 0
+    let totalTop4 = 0
+    let sTierCount = 0
+
+    for (let i = 0; i < all.length; i++) {
+      const c = all[i]
+      totalWin += c.winRate
+      totalTop4 += c.top4Rate
+      if (c.tier === 'S') sTierCount++
+    }
+
+    return {
+      total: all.length,
+      avgWin: Math.round(totalWin / all.length),
+      sTier: sTierCount,
+      avgTop4: Math.round(totalTop4 / all.length),
+    }
   }, [])
 
   const statTiles = [

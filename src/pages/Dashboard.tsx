@@ -66,31 +66,52 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     setLoading(false)
   }, [])
 
-  const filtered = useMemo(() => {
-    let list = comps
-    if (activeTier !== 'all') {
-      list = list.filter((c) => c.tier === activeTier)
-    }
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(
-        (c) =>
-          c.compName.toLowerCase().includes(q) ||
-          c.requiredUnits.some((u) => u.toLowerCase().includes(q)),
-      )
-    }
-    return list
-   }, [comps, activeTier, search]);
-
+  /**
+   * Consolidate filtering and partitioning into a single O(N) pass.
+   * Performance Impact: Reduces array traversals from 4-5 down to 1.
+   */
   const sortedFiltered = useMemo(() => {
-    const pinned = filtered.filter(c => pinnedCompNames.has(c.compName));
-    const others = filtered.filter(c => !pinnedCompNames.has(c.compName));
-    return [...pinned, ...others];
-  }, [filtered, pinnedCompNames]);
+    const pinned: EnrichedMetaComp[] = []
+    const others: EnrichedMetaComp[] = []
+    const q = search.trim().toLowerCase()
 
-  const avgWinRate = useMemo(() => {
-    if (comps.length === 0) return 0
-    return Math.round(comps.reduce((a, c) => a + (c as any).winRate, 0) / comps.length)
+    for (let i = 0; i < comps.length; i++) {
+      const c = comps[i]
+      // 1. Tier Filter
+      if (activeTier !== 'all' && c.tier !== activeTier) continue
+
+      // 2. Search Filter
+      if (q) {
+        const matchesName = c.compName.toLowerCase().includes(q)
+        const matchesUnit = c.requiredUnits.some((u) => u.toLowerCase().includes(q))
+        if (!matchesName && !matchesUnit) continue
+      }
+
+      // 3. Partition by Pin status
+      if (pinnedCompNames.has(c.compName)) {
+        pinned.push(c)
+      } else {
+        others.push(c)
+      }
+    }
+    return [...pinned, ...others]
+  }, [comps, activeTier, search, pinnedCompNames])
+
+  /**
+   * Consolidate header stats calculation into a single O(N) pass.
+   */
+  const { avgWinRate, sTierCount } = useMemo(() => {
+    if (comps.length === 0) return { avgWinRate: 0, sTierCount: 0 }
+    let totalWinRate = 0
+    let sTier = 0
+    for (let i = 0; i < comps.length; i++) {
+      totalWinRate += comps[i].winRate
+      if (comps[i].tier === 'S') sTier++
+    }
+    return {
+      avgWinRate: Math.round(totalWinRate / comps.length),
+      sTierCount: sTier,
+    }
   }, [comps])
 
   if (loading) {
@@ -122,7 +143,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Total Comps" value={String(comps.length)} subtext="Meta viable builds" />
         <StatCard label="Avg Win Rate" value={`${avgWinRate}%`} valueClass="text-ally-accent" />
-        <StatCard label="S-Tier" value={String(comps.filter((c) => c.tier === 'S').length)} valueClass="text-yellow-400" />
+        <StatCard label="S-Tier" value={String(sTierCount)} valueClass="text-yellow-400" />
       </div>
 
       {/* Search + Tabs */}
@@ -171,19 +192,19 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-caption uppercase tracking-widest text-ally-muted">
           <TrendingUp className="w-3.5 h-3.5" />
-          {filtered.length} comps shown
+          {sortedFiltered.length} comps shown
         </div>
-          {sortedFiltered.map((comp) => (
-            <CompCard
-              key={comp.compName}
-              comp={comp}
-              isPinned={pinnedCompNames.has(comp.compName)}
-              onPinToggle={handlePinToggle}
-              onImport={handleImport}
-              onOverlayToggle={handleOverlayToggle}
-            />
-          ))}
-        {filtered.length === 0 && (
+        {sortedFiltered.map((comp) => (
+          <CompCard
+            key={comp.compName}
+            comp={comp}
+            isPinned={pinnedCompNames.has(comp.compName)}
+            onPinToggle={handlePinToggle}
+            onImport={handleImport}
+            onOverlayToggle={handleOverlayToggle}
+          />
+        ))}
+        {sortedFiltered.length === 0 && (
           <div className="text-center py-12 text-ally-muted text-body">No comps match your search.</div>
         )}
       </div>
