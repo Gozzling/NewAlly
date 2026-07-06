@@ -337,6 +337,7 @@ export function InGamePage() {
         <select
           value={selectedRegion}
           onChange={(e) => onRegionChange(e.target.value)}
+          aria-label="Select Region"
           className="bg-ally-bg border border-ally-border rounded-lg px-3 py-2 text-body text-ally-text outline-none focus:border-ally-accent transition-colors"
         >
           <option value="na1">NA</option>
