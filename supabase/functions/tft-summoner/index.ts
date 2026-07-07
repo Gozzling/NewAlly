@@ -37,10 +37,10 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const sanitized = validateRiotId(gameName, tagLine);
 
     // Step 1: resolve GameName#TagLine → PUUID via Riot Account API
-    const account   = await riotAccountFetch(region, gameName, tagLine);
+    const account   = await riotAccountFetch(region, sanitized.gameName, sanitized.tagLine);
     // Step 2: get summoner record by PUUID
     const summoner  = await riotPlatformFetch(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
 
