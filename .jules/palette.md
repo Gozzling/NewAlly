@@ -1,0 +1,3 @@
+## 2025-05-14 - [Accessible Icon Buttons & Tooltip Parity]
+**Learning:** When multiple entry points for the same feature exist (e.g., 'Settings'), using unique ARIA labels (e.g., 'Settings Menu' vs 'Settings') prevents accessibility name collisions. Additionally, for icon-only buttons, providing both `aria-label` and `title` ensures parity between screen readers and sighted users, but the `title` should be omitted if a custom UI tooltip is already implemented to avoid redundant "double tooltips".
+**Action:** Use unique `aria-label` values for duplicate feature entry points. Use `React.cloneElement` with `aria-hidden="true"` for decorative icons inside buttons. Verify for existing custom tooltips before adding native `title` attributes.
