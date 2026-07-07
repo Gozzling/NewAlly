@@ -5,6 +5,7 @@ import {
   errorResponse,
   validateMatchId,
   validateRegion,
+  validateSummonerName,
 } from "../_shared/riot.ts";
 
 interface Summoner {
@@ -83,14 +84,12 @@ Deno.serve(async (req: Request) => {
     const region = validateRegion(String(body.region ?? "euw1"));
     const count = Math.min(Math.max(Number(body.count ?? 20), 1), 50);
 
-    if (!name || name.length > 16) {
-      return jsonResponse({ error: "Invalid 'name'", code: "BAD_REQUEST" }, 400);
-    }
+    const sanitizedName = validateSummonerName(name);
 
     // 1. Resolve summoner
     const summoner = await riotPlatformFetch<Summoner>(
       region,
-      `/tft/summoner/v1/summoners/by-name/${encodeURIComponent(name)}`,
+      `/tft/summoner/v1/summoners/by-name/${encodeURIComponent(sanitizedName)}`,
     );
 
     // 2. Fetch match IDs
@@ -103,10 +102,10 @@ Deno.serve(async (req: Request) => {
     const matches: ParsedMatch[] = [];
     for (const matchId of matchIds) {
       try {
-        validateMatchId(matchId);
+        const sanitizedMatchId = validateMatchId(matchId);
         const detail = await riotRegionalFetch<MatchDetail>(
           region,
-          `/tft/match/v1/matches/${encodeURIComponent(matchId)}`,
+          `/tft/match/v1/matches/${encodeURIComponent(sanitizedMatchId)}`,
         );
 
         const participant =
