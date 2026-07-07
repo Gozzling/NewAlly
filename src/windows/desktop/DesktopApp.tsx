@@ -14,9 +14,7 @@ import { AugmentGuide } from '@/pages/AugmentGuide';
 import { GodBoonsGuide } from '@/pages/GodBoonsGuide';
 import { Settings } from '@/pages/Settings';
 import { Footer } from '@/components/Footer';
-
-
-
+import { AllySpinner } from '@/components/AllyLoading';
 
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { SearchInputWithSuggestions } from '@/components/SearchInputWithSuggestions';
@@ -304,6 +302,7 @@ function InGamePage() {
         <SearchInputWithSuggestions
           value={searchName}
           onChange={setSearchName}
+          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           placeholder={ingameSearchPlaceholder || 'Summoner name…'}
           kinds={['summoner']}
           wrapperClassName="flex-1"
@@ -322,6 +321,7 @@ function InGamePage() {
         <select
           value={region}
           onChange={(e) => setRegion(e.target.value)}
+          aria-label="Select Region"
           style={{
             background: 'var(--color-ally-elevated)',
             border: '1px solid var(--color-ally-border)',
@@ -339,10 +339,12 @@ function InGamePage() {
         </select>
         <button
           onClick={handleSearch}
-          className="rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 ally-transition-filter"
-          style={{ border: 'none', cursor: 'pointer' }}
+          disabled={loading}
+          aria-busy={loading}
+          aria-label="Search summoner"
+          className="flex items-center justify-center min-w-[80px] rounded-md bg-ally-accent px-4 py-2 text-sm font-semibold text-ally-bg hover:opacity-90 ally-transition-filter disabled:opacity-50 disabled:cursor-not-allowed border-none cursor-pointer"
         >
-          Search
+          {loading ? <AllySpinner className="[&>span]:border-t-white" /> : 'Search'}
         </button>
       </div>
 
