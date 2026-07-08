@@ -21,8 +21,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
-    let gameName = String(body.gameName ?? "").trim();
-    let tagLine  = String(body.tagLine  ?? "").trim();
+    let gameName = String(body.gameName ?? "");
+    let tagLine  = String(body.tagLine  ?? "");
     const region = validateRegion(String(body.region ?? "euw1"));
 
     if (!gameName && body.name) {
@@ -36,9 +36,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    validateRiotId(gameName, tagLine);
+    const cleanRiotId = validateRiotId(gameName, tagLine);
 
-    const account = await riotAccountFetch(region, gameName, tagLine);
+    const account = await riotAccountFetch(region, cleanRiotId.gameName, cleanRiotId.tagLine);
     const summoner = await riotPlatformFetch<{
       puuid: string; summonerLevel: number; profileIconId: number
     }>(region, `/tft/summoner/v1/summoners/by-puuid/${account.puuid}`);
