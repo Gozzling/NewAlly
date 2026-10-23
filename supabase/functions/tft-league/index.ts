@@ -25,6 +25,9 @@ Deno.serve(async (req: Request) => {
     const summonerId = String(body.summonerId ?? "").trim();
     const region = validateRegion(String(body.region ?? "euw1"));
 
+    // In TFT API v1, entries/by-summoner/{summonerId} uses the encrypted summoner ID,
+    // which has a similar format to PUUID (string length check and character set).
+    // We use validatePuuid here as a proxy for the encrypted summoner ID validation.
     validatePuuid(summonerId);
 
     const data = await riotPlatformFetch(

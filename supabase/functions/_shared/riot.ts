@@ -15,6 +15,7 @@ const VALID_REGIONS = new Set([
 ]);
 
 const VALID_CONTINENTS = new Set(["americas", "europe", "asia", "sea"]);
+const CONTROL_CHARS = /[\x00-\x1F\x7F]/;
 
 export function validateRegion(region: string): string {
   const r = region.toLowerCase();
@@ -22,12 +23,21 @@ export function validateRegion(region: string): string {
   throw new RiotError(`Invalid region: ${region}`, "BAD_REQUEST", 400);
 }
 
-export function validateRiotId(gameName: string, tagLine: string): void {
-  if (!gameName || gameName.length > 16) {
-    throw new RiotError("Invalid gameName length", "BAD_REQUEST", 400);
+export function validateSummonerName(name: string): void {
+  if (!name || name.length > 16) {
+    throw new RiotError("Invalid summoner name", "BAD_REQUEST", 400);
   }
-  if (!tagLine || tagLine.length > 5) {
-    throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
+  if (CONTROL_CHARS.test(name)) {
+    throw new RiotError("Invalid characters in summoner name", "BAD_REQUEST", 400);
+  }
+}
+
+export function validateRiotId(gameName: string, tagLine: string): void {
+  if (!gameName || gameName.length > 16 || CONTROL_CHARS.test(gameName)) {
+    throw new RiotError("Invalid gameName format", "BAD_REQUEST", 400);
+  }
+  if (!tagLine || tagLine.length > 5 || CONTROL_CHARS.test(tagLine)) {
+    throw new RiotError("Invalid tagLine format", "BAD_REQUEST", 400);
   }
 }
 
@@ -36,7 +46,7 @@ export function validatePuuid(puuid: string): void {
   if (!puuid || puuid.length < 63 || puuid.length > 100) {
     throw new RiotError("Invalid PUUID length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
+  if (CONTROL_CHARS.test(puuid) || !/^[A-Za-z0-9+/=_:-]+$/.test(puuid)) {
     throw new RiotError("Invalid PUUID format", "BAD_REQUEST", 400);
   }
 }
@@ -45,9 +55,21 @@ export function validateMatchId(matchId: string): void {
   if (!matchId || matchId.length < 5 || matchId.length > 64) {
     throw new RiotError("Invalid matchId length", "BAD_REQUEST", 400);
   }
-  if (!/^[A-Z0-9_]+$/.test(matchId)) {
+  if (CONTROL_CHARS.test(matchId) || !/^[A-Z0-9_]+$/.test(matchId)) {
     throw new RiotError("Invalid matchId format", "BAD_REQUEST", 400);
   }
+}
+
+export function validateCount(value: unknown, defaultVal = 20, max = 50): number {
+  const count = parseInt(String(value), 10);
+  if (isNaN(count)) return defaultVal;
+  return Math.min(Math.max(count, 1), max);
+}
+
+export function validateOffset(value: unknown): number {
+  const offset = parseInt(String(value), 10);
+  if (isNaN(offset)) return 0;
+  return Math.max(offset, 0);
 }
 
 function regionToContinent(region: string): string {
@@ -205,6 +227,9 @@ export function jsonResponse(data: unknown, status = 200): Response {
     status,
     headers: {
       "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
