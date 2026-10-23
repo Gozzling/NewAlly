@@ -2,7 +2,7 @@
  * Lowercase [a-z0-9] only — aligns TFT display names with API/GEP variants
  * (e.g. Kai'Sa vs Kaisa, Master Yi vs MasterYi).
  */
-import { getFallbackSetData } from '@/services/cdnDataService'
+import fallbackSeedJson from '@/data/fallback-seed.json'
 import { encodePublicIconFilename } from '@/utils/publicAssetUrl'
 import { unitMatchKey } from '@/utils/unitMatchKey'
 
@@ -16,11 +16,25 @@ const ICON_SLUG_BY_MATCH_KEY: Record<string, string> = {
   reksai: 'RekSai',
 }
 
+let canonicalNameMap: Map<string, string> | null = null
+
+function getCanonicalNameMap(): Map<string, string> {
+  if (canonicalNameMap) return canonicalNameMap
+  canonicalNameMap = new Map()
+  // Use direct seed to avoid circular dependency on cdnDataService
+  const champions = (fallbackSeedJson as any).champions || []
+  for (const u of champions) {
+    if (u.name) {
+      canonicalNameMap.set(unitMatchKey(u.name), u.name)
+    }
+  }
+  return canonicalNameMap
+}
+
 /** Resolve to canonical TFT roster name when the string matches a current-set unit. */
 export function resolveCanonicalUnitName(displayName: string): string {
   const key = unitMatchKey(displayName)
-  const hit = getFallbackSetData().champions.find((u) => unitMatchKey(u.name) === key)
-  return hit?.name ?? displayName
+  return getCanonicalNameMap().get(key) ?? displayName
 }
 
 export function unitIconSlug(displayName: string): string {
@@ -46,9 +60,7 @@ export function ddragonChampionSquareUrl(displayName: string): string {
 /** Prefer CDN/local roster icon; Data Dragon when not in current set. */
 export function unitPortraitPrimaryUrl(displayName: string): string {
   const name = resolveCanonicalUnitName(displayName)
-  const inRoster = getFallbackSetData().champions.some(
-    (u) => unitMatchKey(u.name) === unitMatchKey(name),
-  )
+  const inRoster = getCanonicalNameMap().has(unitMatchKey(name))
   if (inRoster) return unitIconUrl(name)
   return ddragonChampionSquareUrl(displayName)
 }

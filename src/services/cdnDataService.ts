@@ -618,14 +618,18 @@ export async function cacheSetData(data: TFTSetData): Promise<void> {
 
 export const FALLBACK_SEED = fallbackSeedJson as unknown as FallbackSeed
 
+let memoizedFallbackData: TFTSetData | null = null
+
 export function getFallbackSetData(): TFTSetData {
-  return {
+  if (memoizedFallbackData) return memoizedFallbackData
+  memoizedFallbackData = {
     setNumber: FALLBACK_SEED.setNumber,
     champions: enrichChampionIcons(FALLBACK_SEED.champions),
     traits: FALLBACK_SEED.traits,
     items: FALLBACK_SEED.items,
     augments: FALLBACK_SEED.augments,
   }
+  return memoizedFallbackData
 }
 
 /** @deprecated Use {@link getFallbackSetData}. */
