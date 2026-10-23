@@ -29,6 +29,18 @@ export function validateRiotId(gameName: string, tagLine: string): void {
   if (!tagLine || tagLine.length > 5) {
     throw new RiotError("Invalid tagLine length", "BAD_REQUEST", 400);
   }
+  if (/[\x00-\x1F\x7F]/.test(gameName) || /[\x00-\x1F\x7F]/.test(tagLine)) {
+    throw new RiotError("Invalid Riot ID format", "BAD_REQUEST", 400);
+  }
+}
+
+export function validateSummonerName(name: string): void {
+  if (!name || name.length > 16) {
+    throw new RiotError("Invalid summoner name length", "BAD_REQUEST", 400);
+  }
+  if (/[\x00-\x1F\x7F]/.test(name)) {
+    throw new RiotError("Invalid summoner name format", "BAD_REQUEST", 400);
+  }
 }
 
 export function validatePuuid(puuid: string): void {
@@ -116,9 +128,17 @@ export async function riotAccountFetch(
   const url = `https://${continent}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
   const res = await fetch(url, { headers: { "X-Riot-Token": getApiKey() } });
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
-  return res.json();
+  if (res.status === 403) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot 403 Hint] ${hint}`);
+    throw new RiotError("Invalid API key", "FORBIDDEN", 403);
+  }
+  if (!res.ok) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot ${res.status} Hint] ${hint}`);
+    throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  }
+  return res.json() as Promise<{ puuid: string; gameName: string; tagLine: string }>;
 }
 
 export async function riotPlatformFetch<T>(
@@ -136,8 +156,16 @@ export async function riotPlatformFetch<T>(
 
   if (res.status === 404) throw new RiotError("Player not found", "NOT_FOUND", 404);
   if (res.status === 429) throw new RiotError("Rate limited by Riot", "RATE_LIMIT", 429);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  if (res.status === 403) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot 403 Hint] ${hint}`);
+    throw new RiotError("Invalid API key", "FORBIDDEN", 403);
+  }
+  if (!res.ok) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot ${res.status} Hint] ${hint}`);
+    throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  }
 
   return (await res.json()) as T;
 }
@@ -194,8 +222,16 @@ export async function riotRegionalFetch<T>(
 
   if (res.status === 404) throw new RiotError("Data not found", "NOT_FOUND", 404);
   if (res.status === 429) throw new RiotError("Rate limited by Riot", "RATE_LIMIT", 429);
-  if (res.status === 403) throw new RiotError("Invalid API key", "FORBIDDEN", 403);
-  if (!res.ok) throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  if (res.status === 403) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot 403 Hint] ${hint}`);
+    throw new RiotError("Invalid API key", "FORBIDDEN", 403);
+  }
+  if (!res.ok) {
+    const hint = (await res.text().catch(() => "")).slice(0, 280);
+    if (hint) console.error(`[Riot ${res.status} Hint] ${hint}`);
+    throw new RiotError(`Riot API error ${res.status}`, "API_ERROR", res.status);
+  }
 
   return (await res.json()) as T;
 }
@@ -208,6 +244,9 @@ export function jsonResponse(data: unknown, status = 200): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
     },
   });
 }
