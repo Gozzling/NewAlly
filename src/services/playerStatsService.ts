@@ -1,5 +1,10 @@
 import type { Match, PlayerStats } from '../types/riot'
 
+/**
+ * Optimized player stats calculation.
+ * Performs a single pass over the matches array to aggregate all metrics,
+ * reducing complexity from O(M*C) to O(M).
+ */
 export function calculatePlayerStats(matches: Match[]): PlayerStats {
   const totalMatches = matches.length
   if (totalMatches === 0) {
@@ -18,21 +23,41 @@ export function calculatePlayerStats(matches: Match[]): PlayerStats {
     }
   }
 
-  const placements = matches.map((m) => m.placement)
-  const top4Count = placements.filter((p) => p <= 4).length
-  const winCount = placements.filter((p) => p === 1).length
-  const avgPlacement = placements.reduce((a, b) => a + b, 0) / totalMatches
-  const avgLevel = matches.reduce((a, m) => a + m.level, 0) / totalMatches
+  let top4Count = 0
+  let winCount = 0
+  let placementSum = 0
+  let levelSum = 0
+  const placements: number[] = []
 
-  // Comp stats
-  const compStats: Record<string, { count: number; top4: number }> = {}
+  const compStats: Record<string, { count: number; top4: number; wins: number }> = {}
+  const augStats: Record<string, number> = {}
+
+  // Single pass aggregation: O(M)
   for (const m of matches) {
-    const key = m.comp ?? 'Unknown'
-    if (!compStats[key]) compStats[key] = { count: 0, top4: 0 }
-    compStats[key].count++
-    if (m.placement <= 4) compStats[key].top4++
+    const p = m.placement
+    placements.push(p)
+    placementSum += p
+    levelSum += m.level
+
+    if (p <= 4) top4Count++
+    if (p === 1) winCount++
+
+    // Comp aggregation
+    const compKey = m.comp ?? 'Unknown'
+    if (!compStats[compKey]) {
+      compStats[compKey] = { count: 0, top4: 0, wins: 0 }
+    }
+    compStats[compKey].count++
+    if (p <= 4) compStats[compKey].top4++
+    if (p === 1) compStats[compKey].wins++
+
+    // Augment aggregation
+    for (const a of m.augments) {
+      augStats[a] = (augStats[a] ?? 0) + 1
+    }
   }
 
+  // Finalizing stats
   const mostPlayedComps = Object.entries(compStats)
     .map(([comp, s]) => ({
       comp,
@@ -44,16 +69,7 @@ export function calculatePlayerStats(matches: Match[]): PlayerStats {
 
   const winRateByComp: Record<string, number> = {}
   for (const [comp, s] of Object.entries(compStats)) {
-    const wins = matches.filter((m) => m.comp === comp && m.placement === 1).length
-    winRateByComp[comp] = Math.round((wins / s.count) * 100)
-  }
-
-  // Augment stats
-  const augStats: Record<string, number> = {}
-  for (const m of matches) {
-    for (const a of m.augments) {
-      augStats[a] = (augStats[a] ?? 0) + 1
-    }
+    winRateByComp[comp] = Math.round((s.wins / s.count) * 100)
   }
 
   const mostPickedAugments = Object.entries(augStats)
@@ -65,10 +81,10 @@ export function calculatePlayerStats(matches: Match[]): PlayerStats {
     totalMatches,
     top4Count,
     top4Rate: Math.round((top4Count / totalMatches) * 100),
-    avgPlacement: Math.round(avgPlacement * 10) / 10,
+    avgPlacement: Math.round((placementSum / totalMatches) * 10) / 10,
     winCount,
     winRate: Math.round((winCount / totalMatches) * 100),
-    avgLevel: Math.round(avgLevel * 10) / 10,
+    avgLevel: Math.round((levelSum / totalMatches) * 10) / 10,
     mostPlayedComps,
     winRateByComp,
     mostPickedAugments,
