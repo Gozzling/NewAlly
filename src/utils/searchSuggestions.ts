@@ -21,6 +21,10 @@ export interface SearchSuggestion {
   groupIcon?: string
   /** Region for summoner lookups (e.g. recent Match History searches). */
   region?: RiotRegion
+  /** @internal Normalized label for search matching. */
+  _n?: string
+  /** @internal Match key (alphanumeric only) for search matching. */
+  _k?: string
 }
 
 export function normalizeSearchText(s: string): string {
@@ -66,12 +70,24 @@ function buildCorpus(): SearchSuggestion[] {
     traitToType.set(s.name, s.type)
   }
 
+  const guideItemMap = new Map<string, (typeof guideItems)[0]>()
+  for (const e of guideItems) {
+    guideItemMap.set(e.name, e)
+  }
+
+  const pushSuggestion = (s: SearchSuggestion) => {
+    const n = normalizeSearchText(s.label)
+    s._n = n
+    s._k = n.replace(/[^a-z0-9]/g, '')
+    out.push(s)
+  }
+
   const addItem = (label: string) => {
     const key = `item:${label}`
     if (seen.has(key)) return
     seen.add(key)
 
-    const guide = guideItems.find((e) => e.name === label)
+    const guide = guideItemMap.get(label)
     let group = 'Items'
     let groupIcon = '📦'
 
@@ -89,7 +105,7 @@ function buildCorpus(): SearchSuggestion[] {
       }
     }
 
-    out.push({ kind: 'item', id: label, label, group, groupIcon })
+    pushSuggestion({ kind: 'item', id: label, label, group, groupIcon })
   }
 
   for (const [crafted, pair] of Object.entries(ITEM_RECIPES)) {
@@ -135,7 +151,7 @@ function buildCorpus(): SearchSuggestion[] {
       groupIcon = '🔮'
     }
 
-    out.push({ kind: 'unit', id: u.id, label: u.name, group, groupIcon })
+    pushSuggestion({ kind: 'unit', id: u.id, label: u.name, group, groupIcon })
   }
 
   for (const s of traits) {
@@ -152,11 +168,11 @@ function buildCorpus(): SearchSuggestion[] {
       groupIcon = '🔮'
     }
 
-    out.push({ kind: 'trait', id: s.id, label: s.name, group, groupIcon })
+    pushSuggestion({ kind: 'trait', id: s.id, label: s.name, group, groupIcon })
   }
 
   for (const a of listCanonicalAugments().map(toSearchAugment)) {
-    out.push({
+    pushSuggestion({
       kind: 'augment',
       id: a.apiName,
       label: a.label,
@@ -166,7 +182,7 @@ function buildCorpus(): SearchSuggestion[] {
   }
 
   for (const name of EXAMPLE_SUMMONERS) {
-    out.push({
+    pushSuggestion({
       kind: 'summoner',
       id: name,
       label: name,
@@ -200,8 +216,11 @@ export function filterSearchSuggestions(
 
   const scored: { s: SearchSuggestion; score: number }[] = []
   for (const s of list) {
-    const sn = normalizeSearchText(s.label)
-    const sk = matchKey(s.label)
+    // Use pre-calculated normalized label and match key from the suggestion
+    // Falling back to manual calculation only if they aren't present (e.g. dynamic suggestions)
+    const sn = s._n ?? normalizeSearchText(s.label)
+    const sk = s._k ?? matchKey(s.label)
+
     let idx = sn.indexOf(n)
     let score = 0
     if (idx !== -1) {
